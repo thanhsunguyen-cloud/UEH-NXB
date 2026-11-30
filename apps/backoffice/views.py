@@ -35,7 +35,13 @@ from apps.core.permissions import (
     can_view_note,
     cases_visible_to,
 )
-from apps.core.process import INTAKE_KEYS, step_tracker, step_work
+from apps.core.process import (
+    INTAKE_KEYS,
+    dossier_items_missing,
+    dossier_verification_valid,
+    step_tracker,
+    step_work,
+)
 from apps.core.workflow import (
     WorkflowError,
     change_case_owner,
@@ -60,6 +66,14 @@ from .forms import (
 
 PAGE_SIZE = 25
 INTAKE_EDITABLE_STATUSES = (CaseStatus.DRAFT, CaseStatus.SUBMITTED, CaseStatus.NEED_SUPPLEMENT)
+# BTV kiểm tra, xác nhận đủ hồ sơ trước khi đăng ký xuất bản
+DOSSIER_CHECK_STATUSES = (
+    CaseStatus.SUBMITTED,
+    CaseStatus.ACCEPTED,
+    CaseStatus.EDITING,
+    CaseStatus.REVISION_REQUIRED,
+    CaseStatus.REVIEW_APPROVED,
+)
 
 
 def _active_forms_by_code() -> dict:
@@ -188,6 +202,9 @@ class CaseViewBase(EditorRequiredMixin, CaseAccessMixin, View):
             "intake_form": forms.get("intake_form") or IntakeChecklistForm(case=case),
             "intake_editable": case.status in INTAKE_EDITABLE_STATUSES,
             "intake_info": case.intake_checklist or {},
+            "dossier_open": case.status in DOSSIER_CHECK_STATUSES,
+            "dossier_items": dossier_items_missing(case),
+            "dossier_valid": dossier_verification_valid(case),
         }
         return ctx
 
@@ -763,3 +780,38 @@ class RegisterBatchDownloadView(EditorRequiredMixin, View):
         name = f"Mau5_Dang_ky_xuat_ban_{batch.number.split('/')[0]}_{batch.issued_on:%Y%m%d}.xlsx"
         response["Content-Disposition"] = f"attachment; filename*=UTF-8''{escape_uri_path(name)}"
         return response
+
+
+class DossierVerifyView(CaseViewBase):
+    """BTV xác nhận đã kiểm tra đủ hồ sơ (điều kiện để đăng ký xuất bản)."""
+
+    def post(self, request, case_id):
+        case = self.case
+        if case.status not in DOSSIER_CHECK_STATUSES:
+            messages.error(request, _("Hồ sơ ở trạng thái hiện tại không xác nhận hồ sơ được."))
+            return self.redirect_tab("workflow")
+        missing = dossier_items_missing(case)
+        if missing:
+            messages.error(
+                request,
+                _("Chưa đủ hồ sơ, không xác nhận được. Còn thiếu: %(items)s.")
+                % {"items": "; ".join(missing)},
+            )
+            return self.redirect_tab("workflow")
+        if request.POST.get("confirm") != "on":
+            messages.error(request, _("Vui lòng tích ô xác nhận đã kiểm tra hồ sơ."))
+            return self.redirect_tab("workflow")
+        case.dossier_verified_by = request.user
+        case.dossier_verified_at = timezone.now()
+        case.save(update_fields=["dossier_verified_by", "dossier_verified_at", "updated_at"])
+        log_event(
+            actor=request.user,
+            action="case.dossier_verified",
+            object_type="PublicationCase",
+            object_id=str(case.pk),
+            case=case,
+            data={"note": (request.POST.get("note") or "").strip()},
+            request=request,
+        )
+        messages.success(request, _("Đã xác nhận hồ sơ đủ điều kiện đăng ký xuất bản."))
+        return self.redirect_tab("workflow")

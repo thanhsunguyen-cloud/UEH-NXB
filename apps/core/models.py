@@ -260,6 +260,18 @@ class PublicationCase(TimeStampedModel):
     )
     # Phiếu kiểm tra tiếp nhận (Bước 1): {"items": {mã: true}, "by": id, "at": ISO}
     intake_checklist = models.JSONField(_("Phiếu kiểm tra tiếp nhận"), default=dict, blank=True)
+    # BTV xác nhận đã kiểm tra đủ hồ sơ – điều kiện để đăng ký xuất bản
+    dossier_verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("BTV xác nhận đủ hồ sơ"),
+    )
+    dossier_verified_at = models.DateTimeField(
+        _("Thời điểm xác nhận đủ hồ sơ"), null=True, blank=True
+    )
 
     # Cờ nội bộ chỉ được bật bởi apps.core.workflow.change_status()
     _allow_status_mutation: bool = False

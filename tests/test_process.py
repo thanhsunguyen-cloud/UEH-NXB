@@ -455,3 +455,40 @@ def test_admin_assigns_register_group_to_category(client):
         .fields
     )
     assert cat.register_group == ""
+
+
+def test_editor_must_verify_dossier_before_registration(editor_client, editor):
+    from apps.core.process import dossier_missing
+
+    case = PublicationCaseFactory(status=CaseStatus.REVIEW_APPROVED)
+    url = reverse("backoffice:dossier_verify", args=[case.pk])
+    # Chưa đủ giấy tờ: không xác nhận được
+    editor_client.post(url, {"confirm": "on"})
+    case.refresh_from_db()
+    assert case.dossier_verified_at is None
+
+    complete_dossier(case, editor)
+    case.dossier_verified_by = None
+    case.dossier_verified_at = None
+    case.save()
+    assert dossier_missing(case) == ["Biên tập viên kiểm tra và xác nhận đủ hồ sơ"]
+    html = editor_client.get(
+        reverse("backoffice:case_detail", args=[case.pk]) + "?tab=workflow"
+    ).content.decode()
+    assert 'id="dossier-check"' in html
+
+    # Thiếu ô tích xác nhận: không ghi nhận
+    editor_client.post(url, {})
+    case.refresh_from_db()
+    assert case.dossier_verified_at is None
+    editor_client.post(url, {"confirm": "on", "note": "Đã đối chiếu bản gốc"})
+    case.refresh_from_db()
+    assert case.dossier_verified_by == editor
+    assert dossier_missing(case) == []
+    assert AuditEvent.objects.filter(case=case, action="case.dossier_verified").exists()
+
+    # Mẫu 5 (không thuộc hồ sơ đăng ký) không làm mất xác nhận; bản thảo mới thì phải xác nhận lại
+    DocumentFactory(case=case, doc_type=DocumentType.FORM_5, uploaded_by=editor)
+    assert dossier_missing(case) == []
+    DocumentFactory(case=case, doc_type=DocumentType.MANUSCRIPT, version=2, uploaded_by=editor)
+    assert any("xác nhận lại" in m for m in dossier_missing(case))

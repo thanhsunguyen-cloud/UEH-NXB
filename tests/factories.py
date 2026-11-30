@@ -148,5 +148,13 @@ def complete_dossier(case, user=None):
             DocumentFactory(case=case, doc_type=doc_type, uploaded_by=user or case.owner)
     if not case.print_quantity:
         case.print_quantity = 500
-        case.save(update_fields=["print_quantity", "updated_at"])
+    # Biên tập viên kiểm tra và xác nhận đủ hồ sơ
+    from django.utils import timezone
+
+    verifier = user if user is not None and getattr(user, "role", "") == "EDITOR" else None
+    case.dossier_verified_by = verifier or EditorFactory()
+    case.dossier_verified_at = timezone.now()
+    case.save(
+        update_fields=["print_quantity", "dossier_verified_by", "dossier_verified_at", "updated_at"]
+    )
     return case

@@ -34,6 +34,10 @@ Giao BTV phụ trách → **Bắt đầu biên tập** → tải **Mẫu 4 – P
 nội dung không phù hợp tôn chỉ, mục đích).
 
 ## Bước 3 – Đăng ký xuất bản
+0. **BTV kiểm tra đủ hồ sơ rồi mới duyệt đăng ký**: mở tab **Quy trình → Kiểm tra đủ hồ sơ trước khi đăng ký
+   xuất bản**. Khung liệt kê còn thiếu gì; khi đủ, BTV đối chiếu hồ sơ, tích ô xác nhận và bấm
+   **Xác nhận đủ hồ sơ** (Portal ghi tên BTV, thời điểm). Nếu sau đó có bản thảo/giấy tờ/tác giả thay đổi,
+   Portal yêu cầu **xác nhận lại**.
 1. Chỉ tác phẩm **đủ hồ sơ** mới chọn được (trang hiện rõ còn thiếu gì). Kiểm tra mỗi tác phẩm đã có **Số lượng in** (tab Tổng quan) và thể loại/lĩnh vực đã được Quản trị viên
    gán **nhóm Mẫu 5** (I–X).
 2. Mở **Nội bộ → Đăng ký xuất bản (Mẫu 5)**, nhập số giấy (ví dụ `48/ĐKXB-KTTPHCM`), ngày, kính gửi,

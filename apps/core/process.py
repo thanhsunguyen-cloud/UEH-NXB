@@ -181,11 +181,8 @@ def contributors_missing(case: PublicationCase) -> list[str]:
     return result
 
 
-def dossier_missing(case: PublicationCase) -> list[str]:
-    """Hồ sơ còn thiếu gì để được ĐĂNG KÝ XUẤT BẢN.
-
-    Trước đó (tạo, nộp, tiếp nhận, biên tập) hồ sơ được phép bổ sung dần, không bị chặn.
-    """
+def dossier_items_missing(case: PublicationCase) -> list[str]:
+    """Giấy tờ/thông tin còn thiếu (hệ thống tự kiểm), chưa tính bước BTV xác nhận."""
     result: list[str] = []
     if not _has_doc(case, DocumentType.MANUSCRIPT):
         result.append("Bản thảo")
@@ -204,6 +201,43 @@ def dossier_missing(case: PublicationCase) -> list[str]:
         result.append(f"Phiếu kiểm tra tiếp nhận bản thảo (còn {len(lacking)} mục chưa đạt)")
     if not case.print_quantity:
         result.append("Số lượng in")
+    return result
+
+
+# Tài liệu thuộc "hồ sơ đăng ký" – thay đổi sau khi BTV xác nhận thì phải xác nhận lại.
+DOSSIER_DOC_TYPES = (
+    DocumentType.MANUSCRIPT,
+    DocumentType.FORM_1,
+    DocumentType.FORM_2,
+    DocumentType.FORM_3,
+    DocumentType.APPROVAL_DECISION,
+    DocumentType.ACCEPTANCE_MINUTES,
+    DocumentType.REPRINT_NOTE,
+)
+
+
+def dossier_verification_valid(case: PublicationCase) -> bool:
+    """BTV đã xác nhận đủ hồ sơ và từ đó tới nay không có tài liệu/tác giả nào thay đổi."""
+    at = case.dossier_verified_at
+    if not (case.dossier_verified_by_id and at):
+        return False
+    if case.documents.filter(doc_type__in=DOSSIER_DOC_TYPES, uploaded_at__gt=at).exists():
+        return False
+    return not case.contributors.filter(updated_at__gt=at).exists()
+
+
+def dossier_missing(case: PublicationCase) -> list[str]:
+    """Hồ sơ còn thiếu gì để được ĐĂNG KÝ XUẤT BẢN (duyệt đăng ký).
+
+    Trước đó (tạo, nộp, tiếp nhận, biên tập) hồ sơ được bổ sung dần, không bị chặn.
+    Điều kiện cuối: biên tập viên kiểm tra và xác nhận đủ hồ sơ.
+    """
+    result = dossier_items_missing(case)
+    if not dossier_verification_valid(case):
+        if case.dossier_verified_at:
+            result.append("BTV xác nhận lại đủ hồ sơ (hồ sơ đã thay đổi sau lần xác nhận trước)")
+        else:
+            result.append("Biên tập viên kiểm tra và xác nhận đủ hồ sơ")
     return result
 
 

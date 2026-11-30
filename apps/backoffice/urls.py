@@ -17,6 +17,11 @@ urlpatterns = [
         name="register_batch_download",
     ),
     path(
+        "ho-so/<uuid:case_id>/xac-nhan-du-ho-so/",
+        views.DossierVerifyView.as_view(),
+        name="dossier_verify",
+    ),
+    path(
         "ho-so/<uuid:case_id>/phieu-kiem-tra/",
         views.IntakeChecklistView.as_view(),
         name="intake_checklist",
