@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 STATIC_PAGES = [
     "public_site:home",
-    "public_site:about",
+    "public_site:register_publish",
     "public_site:process",
     "public_site:forms",
     "public_site:news_list",
@@ -53,8 +53,8 @@ def test_public_pages_show_official_nxb_content_without_placeholders(client):
     contact = client.get(reverse("public_site:contact")).content.decode()
     assert "279 Nguyễn Tri Phương" in contact
     assert "nxbkt@ueh.edu.vn" in contact
-    about = client.get(reverse("public_site:about")).content.decode()
-    assert "444/GP-BTTTT" in about
+    home = client.get(reverse("public_site:home")).content.decode()
+    assert "444/GP-BTTTT" in home
     head = client.get(reverse("public_site:home")).content.decode().split("</head>")[0]
     assert '<meta name="description"' in head
 
@@ -67,23 +67,42 @@ def test_public_pages_do_not_show_case_data(client):
         assert case.temp_code not in html
 
 
-def test_home_shows_three_news_and_four_books(client, editor):
-    for i in range(5):
-        make_news(editor, title=f"Tin công khai {i}")
-    make_news(editor, published=False, title="Tin nháp ẩn")
-    for i in range(6):
-        make_book(editor, title=f"Sách công khai {i}", sort_order=i)
-    make_book(editor, published=False, title="Sách nháp ẩn")
+def test_home_merges_about_and_only_links_register_publish(client, editor):
+    """Yêu cầu chỉnh sửa #1: trang chủ gộp giới thiệu, chỉ còn liên kết nhanh Đăng ký xuất bản."""
+    make_news(editor, title="Tin công khai không hiện ở trang chủ")
+    html = client.get(reverse("public_site:home")).content.decode()
+    assert "444/GP-BTTTT" in html
+    assert reverse("public_site:register_publish") in html
+    assert "Tin công khai không hiện ở trang chủ" not in html
+    for hidden in ("process", "forms", "news_list", "books", "about"):
+        assert f'href="{reverse("public_site:" + hidden)}"' not in html
+    assert f'href="{reverse("public_site:contact")}"' in html
 
-    response = client.get(reverse("public_site:home"))
-    assert len(response.context["latest_news"]) == 3
-    assert len(response.context["latest_books"]) == 4
-    html = response.content.decode()
-    assert "Tin nháp ẩn" not in html
-    assert "Sách nháp ẩn" not in html
-    assert reverse("customer:case_create") in response.context["submit_url"]
-    assert reverse("public_site:process") in html
-    assert reverse("public_site:forms") in html
+
+def test_about_redirects_to_home(client):
+    response = client.get(reverse("public_site:about"))
+    assert response.status_code == 302
+    assert response["Location"] == reverse("public_site:home")
+
+
+def test_register_publish_anonymous_offers_login_or_signup(client):
+    html = client.get(reverse("public_site:register_publish")).content.decode()
+    target = reverse("customer:case_create")
+    assert f"{reverse('accounts:login')}?next={target}" in html
+    assert f"{reverse('account_signup')}?next={target}" in html
+
+
+def test_register_publish_redirects_logged_in_users(client, editor):
+    from tests.factories import UserFactory
+
+    customer = UserFactory(role="CUSTOMER")
+    client.force_login(customer)
+    r = client.get(reverse("public_site:register_publish"))
+    assert r["Location"] == reverse("customer:case_create")
+    client.force_login(editor)
+    r = client.get(reverse("public_site:register_publish"))
+    assert r.status_code == 302
+    assert r["Location"] != reverse("customer:case_create")
 
 
 def test_news_list_paginates_by_10_and_hides_drafts(client, editor):
@@ -124,7 +143,6 @@ def test_script_content_is_escaped(client, editor):
         reverse("public_site:news_detail", args=[post.slug]),
         reverse("public_site:news_list"),
         reverse("public_site:books"),
-        reverse("public_site:home"),
     ):
         html = client.get(url).content.decode()
         assert payload not in html
@@ -232,6 +250,7 @@ def test_cover_image_rendered_on_cards(client, editor, media_root):
     ref = _write_cover(media_root)
     post = make_news(editor, cover_storage_ref=ref, cover_mime="image/png")
     book = make_book(editor, cover_storage_ref=ref, cover_mime="image/png")
-    html = client.get(reverse("public_site:home")).content.decode()
+    html = client.get(reverse("public_site:news_list")).content.decode()
+    html += client.get(reverse("public_site:books")).content.decode()
     assert reverse("public_site:image", args=["tin-tuc", post.pk]) in html
     assert reverse("public_site:image", args=["sach-moi", book.pk]) in html

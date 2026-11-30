@@ -28,9 +28,6 @@ from apps.public_site.forms import FeaturedBookForm, NewsPostForm
 from apps.public_site.models import FeaturedBook, NewsPost
 from apps.public_site.services import active_form_templates, save_cover, unique_news_slug
 
-HOME_NEWS_COUNT = 3
-HOME_BOOK_COUNT = 4
-
 
 class PublicPageMixin:
     """Gắn tiêu đề và mô tả meta riêng cho từng trang công khai."""
@@ -68,22 +65,41 @@ class HomeView(PublicPageMixin, TemplateView):
     template_name = "public_site/home.html"
     page_title = _("Trang chủ")
     meta_description = _(
-        "Cổng thông tin Nhà xuất bản Kinh tế TP. Hồ Chí Minh: nộp hồ sơ xuất bản, "
-        "quy trình, biểu mẫu, tin tức và sách mới."
+        "Nhà xuất bản Kinh tế TP. Hồ Chí Minh – trực thuộc Đại học Kinh tế TP. Hồ Chí Minh: "
+        "giới thiệu và đăng ký xuất bản trực tuyến."
     )
+
+
+class AboutView(View):
+    """Trang Giới thiệu đã gộp vào Trang chủ (yêu cầu chỉnh sửa #1)."""
+
+    def get(self, request, *args, **kwargs):
+        return HttpResponseRedirect(reverse("public_site:home"))
+
+
+class RegisterPublishView(PublicPageMixin, TemplateView):
+    """Liên kết nhanh "Đăng ký xuất bản": tác giả cũ đăng nhập, tác giả mới đăng ký tài khoản."""
+
+    template_name = "public_site/register_publish.html"
+    page_title = _("Đăng ký xuất bản")
+    meta_description = _("Đăng ký xuất bản trực tuyến tại Nhà xuất bản Kinh tế TP. Hồ Chí Minh.")
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+        if user.is_authenticated:
+            if getattr(user, "role", None) == "CUSTOMER":
+                return HttpResponseRedirect(reverse("customer:case_create"))
+            from apps.accounts.adapters import get_home_url_for_user
+
+            return HttpResponseRedirect(get_home_url_for_user(user))
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["latest_news"] = published_news()[:HOME_NEWS_COUNT]
-        ctx["latest_books"] = published_books()[:HOME_BOOK_COUNT]
-        ctx["submit_url"] = reverse("accounts:login") + "?next=" + reverse("customer:case_create")
+        target = reverse("customer:case_create")
+        ctx["login_url"] = reverse("accounts:login") + "?next=" + target
+        ctx["signup_url"] = reverse("account_signup") + "?next=" + target
         return ctx
-
-
-class AboutView(PublicPageMixin, TemplateView):
-    template_name = "public_site/about.html"
-    page_title = _("Giới thiệu")
-    meta_description = _("Giới thiệu Nhà xuất bản Kinh tế TP. Hồ Chí Minh.")
 
 
 class ProcessView(PublicPageMixin, TemplateView):

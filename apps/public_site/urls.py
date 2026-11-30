@@ -9,6 +9,7 @@ app_name = "public_site"
 urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
     path("gioi-thieu/", views.AboutView.as_view(), name="about"),
+    path("dang-ky-xuat-ban/", views.RegisterPublishView.as_view(), name="register_publish"),
     path("quy-trinh/", views.ProcessView.as_view(), name="process"),
     path("bieu-mau/", views.FormsView.as_view(), name="forms"),
     path("bieu-mau/<int:pk>/tai/", views.FormDownloadView.as_view(), name="form_download"),

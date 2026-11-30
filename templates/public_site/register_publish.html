@@ -1,0 +1,23 @@
+{% extends "public_site/_layout.html" %}
+{% block public_content %}
+<section class="bg-white border rounded p-4 mb-4">
+  <h1 class="h4 fw-bold mb-3">Đăng ký xuất bản</h1>
+  <p class="text-muted">Mỗi hồ sơ xuất bản do một người đại diện (tác giả/chủ biên hoặc người được ủy quyền) đứng tên tài khoản.</p>
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <div class="border rounded p-3 h-100">
+        <h2 class="h6 fw-bold">Tôi đã có tài khoản</h2>
+        <p class="small text-muted">Đã từng xuất bản hoặc đã đăng ký tài khoản trên Portal: đăng nhập để tạo hồ sơ xuất bản mới.</p>
+        <a href="{{ login_url }}" class="btn btn-primary w-100" style="background-color:#005F69;border-color:#005F69;">Đăng nhập và đăng ký xuất bản</a>
+      </div>
+    </div>
+    <div class="col-12 col-md-6">
+      <div class="border rounded p-3 h-100">
+        <h2 class="h6 fw-bold">Tôi là tác giả mới</h2>
+        <p class="small text-muted">Chưa có tài khoản: đăng ký thông tin tài khoản trước, sau đó tạo hồ sơ xuất bản.</p>
+        <a href="{{ signup_url }}" class="btn btn-outline-dark w-100">Đăng ký tài khoản</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
