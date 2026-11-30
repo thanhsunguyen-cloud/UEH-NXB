@@ -22,6 +22,9 @@ CASE_FIELDS = [
     "is_reprint",
     "publication_mode",
     "partner_name",
+    "partner_address",
+    "print_quantity",
+    "e_publication",
     "summary",
     "page_count",
     "book_size",
@@ -32,8 +35,10 @@ CONTRIBUTOR_FIELDS = [
     "academic_title",
     "role",
     "affiliation",
+    "position",
     "email",
     "phone",
+    "address",
     "order",
 ]
 

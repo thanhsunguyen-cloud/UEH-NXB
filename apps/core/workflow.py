@@ -78,12 +78,19 @@ def _check_need_supplement(case: PublicationCase, note: str) -> list[str]:
 
 def _check_accepted(case: PublicationCase, note: str) -> list[str]:
     """Bước 1: BTV đã đánh dấu đạt các mục bắt buộc của phiếu kiểm tra tiếp nhận bản thảo."""
-    from apps.core.process import intake_missing
+    from apps.core.process import contributors_missing, intake_missing
 
+    result = []
+    if not _has_doc(case, DocumentType.MANUSCRIPT):
+        result.append("Bản thảo (MANUSCRIPT)")
+    for item in contributors_missing(case):
+        result.append(f"Hồ sơ tác giả – {item}")
     missing = intake_missing(case)
     if missing:
-        return [f"Phiếu kiểm tra tiếp nhận bản thảo chưa đạt (còn {len(missing)} mục bắt buộc)"]
-    return []
+        result.append(
+            f"Phiếu kiểm tra tiếp nhận bản thảo chưa đạt (còn {len(missing)} mục bắt buộc)"
+        )
+    return result
 
 
 def _check_none(case: PublicationCase, note: str) -> list[str]:

@@ -75,7 +75,14 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
 
     # SUBMITTED -> ACCEPTED: thiếu phiếu kiểm tra tiếp nhận bị chặn
     response = transition(editor_client, case, CaseStatus.ACCEPTED)
-    assert_blocked(response, case, CaseStatus.SUBMITTED, "Phiếu kiểm tra tiếp nhận")
+    assert_blocked(
+        response,
+        case,
+        CaseStatus.SUBMITTED,
+        "Phiếu kiểm tra tiếp nhận",
+        "Bản thảo",
+        "Hồ sơ tác giả",
+    )
     complete_intake(case)
     # SUBMITTED -> ACCEPTED (cấp mã NXB)
     response = transition(editor_client, case, CaseStatus.ACCEPTED)
@@ -97,7 +104,7 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
     # EDITING -> REVIEW_APPROVED: thiếu kết quả duyệt
     response = transition(editor_client, case, CaseStatus.REVIEW_APPROVED)
     assert_blocked(response, case, CaseStatus.EDITING, "ManuscriptReview")
-    manuscript = add_doc(case, DocumentType.MANUSCRIPT, editor)
+    manuscript = case.documents.get(doc_type=DocumentType.MANUSCRIPT)
     form4 = add_doc(case, DocumentType.FORM_4, editor)
     response = review(editor_client, case, manuscript, form4, ReviewResult.APPROVED)
     assert ManuscriptReview.objects.filter(case=case, result=ReviewResult.APPROVED).count() == 1

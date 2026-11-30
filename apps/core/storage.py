@@ -462,3 +462,33 @@ def complete_document_upload(
         )
 
     return doc
+
+
+def save_generated_document(
+    *,
+    user,
+    case: PublicationCase,
+    doc_type: str,
+    filename: str,
+    data: bytes,
+    mime_type: str = "application/octet-stream",
+    note: str = "",
+    request=None,
+) -> Document:
+    """Lưu một tệp do Portal sinh ra (ví dụ Mẫu 5) thành phiên bản tài liệu mới của hồ sơ.
+
+    Dùng lại đúng 3 bước tải lên (kiểm tra quyền, chia phần, SHA-256, AuditEvent).
+    """
+    session = begin_document_upload(
+        user=user,
+        case=case,
+        doc_type=doc_type,
+        filename=filename,
+        total_size=len(data),
+        mime_type=mime_type,
+    )
+    offset = 0
+    while offset < len(data):
+        chunk = data[offset : offset + CHUNK_SIZE]
+        offset = upload_chunk(user=user, session=session, offset=offset, data=chunk)
+    return complete_document_upload(user=user, session=session, note=note, request=request)

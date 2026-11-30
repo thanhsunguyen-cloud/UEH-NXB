@@ -157,6 +157,30 @@ MANUSCRIPT_GUIDE: tuple[str, ...] = (
 )
 
 
+# Hồ sơ tác giả "đầy đủ theo mẫu" (Mẫu 2, Mẫu 3) để quản lý, truy xuất về sau.
+# Không lưu số CCCD (ghi tay trên giấy).
+AUTHOR_REQUIRED_FIELDS: tuple[tuple[str, str], ...] = (
+    ("full_name", "họ tên"),
+    ("affiliation", "đơn vị công tác"),
+    ("phone", "điện thoại"),
+    ("email", "email"),
+    ("address", "địa chỉ liên hệ"),
+)
+
+
+def contributors_missing(case: PublicationCase) -> list[str]:
+    """Mỗi tác giả còn thiếu thông tin nào; rỗng nếu đầy đủ (và có ít nhất 1 tác giả)."""
+    people = list(case.contributors.all().order_by("order", "id"))
+    if not people:
+        return ["Chưa có tác giả nào"]
+    result = []
+    for person in people:
+        lacking = [label for name, label in AUTHOR_REQUIRED_FIELDS if not getattr(person, name)]
+        if lacking:
+            result.append(f"{person.full_name or 'Tác giả'}: thiếu {', '.join(lacking)}")
+    return result
+
+
 def intake_checked(case: PublicationCase) -> dict[str, bool]:
     items = (case.intake_checklist or {}).get("items") or {}
     return {key: bool(items.get(key)) for key in INTAKE_KEYS}
@@ -250,6 +274,12 @@ def step_work(case: PublicationCase) -> StepWork | None:
                     optional=True,
                 )
             )
+        req.append(
+            Requirement(
+                "Hồ sơ tác giả đầy đủ (họ tên, đơn vị, điện thoại, email, địa chỉ)",
+                not contributors_missing(case),
+            )
+        )
         req.append(Requirement("Phiếu kiểm tra tiếp nhận bản thảo", not intake_missing(case)))
         work.hints.append(
             "Hồ sơ đủ và phiếu kiểm tra đạt thì bấm “Tiếp nhận” (hệ thống cấp mã NXB); "
@@ -272,12 +302,13 @@ def step_work(case: PublicationCase) -> StepWork | None:
     elif now == 3:
         req.append(
             Requirement(
-                "Mẫu 5 – Bản đăng ký xuất bản",
+                "Mẫu 5 – Giấy đăng ký xuất bản (lập chung nhiều tác phẩm ở trang "
+                "“Đăng ký xuất bản (Mẫu 5)”)",
                 _has_doc(case, DocumentType.FORM_5),
                 "FORM_5",
-                form_code="MAU_5",
             )
         )
+        req.append(Requirement("Số lượng in", bool(case.print_quantity)))
         req.append(
             Requirement("Giấy chấp thuận của tác giả (Mẫu 2)", _has_doc(case, "FORM_2"), "FORM_2")
         )
@@ -297,8 +328,9 @@ def step_work(case: PublicationCase) -> StepWork | None:
             )
         )
         work.hints.append(
-            "Nộp hồ sơ trực tuyến qua Cổng dịch vụ công của Bộ; có số xác nhận thì nhập vào "
-            "tab Tổng quan rồi bấm “Đã đăng ký xuất bản”."
+            "Nộp hồ sơ trực tuyến qua Cổng dịch vụ công; được chấp thuận thì nhập ISBN, số và "
+            "ngày xác nhận đăng ký của tác phẩm ở tab Tổng quan rồi bấm “Đã đăng ký xuất bản”. "
+            "Sau bước này ISBN và số xác nhận được khóa, lưu vĩnh viễn cùng hồ sơ."
         )
     elif now == 4:
         req.append(

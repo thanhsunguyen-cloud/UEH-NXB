@@ -118,8 +118,17 @@ class DocumentFactory(factory.django.DjangoModelFactory):
 
 def complete_intake(case, user=None):
     """Đánh dấu đạt toàn bộ phiếu kiểm tra tiếp nhận (Bước 1) để BTV bấm Tiếp nhận được."""
+    from apps.core.models import DocumentType
     from apps.core.process import INTAKE_KEYS
 
+    if not case.documents.filter(doc_type=DocumentType.MANUSCRIPT).exists():
+        DocumentFactory(case=case, doc_type=DocumentType.MANUSCRIPT, uploaded_by=case.owner)
+    if not case.contributors.exists():
+        ContributorFactory(case=case)
+    case.contributors.filter(affiliation="").update(affiliation="Trường Đại học Kinh tế")
+    case.contributors.filter(phone="").update(phone="0900000000")
+    case.contributors.filter(email="").update(email="tacgia@example.com")
+    case.contributors.filter(address="").update(address="TP. Hồ Chí Minh")
     case.intake_checklist = {"items": {key: True for key in INTAKE_KEYS}}
     case.save(update_fields=["intake_checklist", "updated_at"])
     return case

@@ -23,6 +23,14 @@ from apps.core.models import (
 )
 
 UNASSIGNED = "none"
+REGISTRATION_LOCKED_FIELDS = ("isbn", "registration_number", "registration_date")
+REGISTRATION_LOCKED_STATUSES = (
+    CaseStatus.REGISTERED,
+    CaseStatus.DECISION_ISSUED,
+    CaseStatus.DEPOSITED,
+    CaseStatus.COMPLETED,
+    CaseStatus.ARCHIVED,
+)
 
 
 def active_editors():
@@ -110,6 +118,9 @@ class CaseInfoForm(BootstrapMixin, forms.ModelForm):
             "is_reprint",
             "publication_mode",
             "partner_name",
+            "partner_address",
+            "print_quantity",
+            "e_publication",
             "page_count",
             "book_size",
             "summary",
@@ -130,7 +141,17 @@ class CaseInfoForm(BootstrapMixin, forms.ModelForm):
             "deposit_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sau khi đã đăng ký xuất bản: ISBN và số/ngày xác nhận được khóa, lưu vĩnh viễn.
+        if self.instance.pk and self.instance.status in REGISTRATION_LOCKED_STATUSES:
+            for name in REGISTRATION_LOCKED_FIELDS:
+                self.fields[name].disabled = True
+                self.fields[name].help_text = _("Đã khóa sau khi đăng ký xuất bản.")
+
     def clean_isbn(self):
+        if self.fields["isbn"].disabled:
+            return self.instance.isbn
         value = self.cleaned_data.get("isbn")
         if not value:
             return None
@@ -192,7 +213,17 @@ class ChangeOwnerForm(BootstrapMixin, forms.Form):
 class ContributorForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Contributor
-        fields = ["full_name", "academic_title", "role", "email", "phone", "affiliation", "order"]
+        fields = [
+            "full_name",
+            "academic_title",
+            "role",
+            "affiliation",
+            "position",
+            "email",
+            "phone",
+            "address",
+            "order",
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -306,6 +337,8 @@ class DirectIntakeForm(BootstrapMixin, forms.ModelForm):
             "is_reprint",
             "publication_mode",
             "partner_name",
+            "partner_address",
+            "print_quantity",
             "page_count",
             "book_size",
             "summary",
@@ -359,3 +392,32 @@ class IntakeChecklistForm(forms.Form):
         for item in INTAKE_CHECK_ITEMS:
             groups.setdefault(item.group, []).append((self[item.key], item.required))
         return list(groups.items())
+
+
+class RegisterBatchForm(BootstrapMixin, forms.Form):
+    """Thông tin chung của Giấy đăng ký xuất bản (Mẫu 5) lập cho nhiều tác phẩm."""
+
+    number = forms.CharField(
+        label=_("Số giấy đăng ký"),
+        max_length=60,
+        widget=forms.TextInput(attrs={"placeholder": "48/ĐKXB-KTTPHCM"}),
+    )
+    issued_on = forms.DateField(
+        label=_("Ngày lập"), widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    agency = forms.CharField(label=_("Kính gửi"), max_length=255)
+    signer_title = forms.CharField(label=_("Chức danh người ký"), max_length=120)
+    signer_name = forms.CharField(label=_("Họ tên người ký"), max_length=120, required=False)
+    cases = forms.ModelMultipleChoiceField(
+        label=_("Tác phẩm đăng ký"),
+        queryset=PublicationCase.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": _("Chọn ít nhất một tác phẩm.")},
+    )
+
+    def __init__(self, *args, candidates=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cases"].queryset = (
+            candidates if candidates is not None else PublicationCase.objects.none()
+        )
+        self.fields["cases"].widget.attrs.pop("class", None)

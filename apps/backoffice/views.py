@@ -24,6 +24,8 @@ from apps.core.models import (
     DocumentType,
     FormTemplate,
     IntakeChannel,
+    PublicationCase,
+    RegistrationBatch,
     SupplementRequest,
     SupplementStatus,
 )
@@ -52,6 +54,7 @@ from .forms import (
     DirectIntakeForm,
     IntakeChecklistForm,
     ManuscriptReviewForm,
+    RegisterBatchForm,
     TransitionForm,
 )
 
@@ -618,3 +621,136 @@ class IntakeChecklistView(CaseViewBase):
         )
         messages.success(request, _("Đã lưu phiếu kiểm tra tiếp nhận bản thảo."))
         return self.redirect_tab("workflow")
+
+
+# ---------------------------------------------------------------------------
+# Quy trình cấp phép – Bước 3: Giấy đăng ký xuất bản (Mẫu 5) cho nhiều tác phẩm
+# ---------------------------------------------------------------------------
+
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _register_candidates():
+    return (
+        PublicationCase.objects.filter(status=CaseStatus.REVIEW_APPROVED)
+        .select_related("category", "field", "owner")
+        .prefetch_related("contributors")
+        .order_by("title")
+    )
+
+
+class RegisterBatchView(EditorRequiredMixin, View):
+    """Lập Giấy đăng ký xuất bản (Mẫu 5) dạng Excel, A4 ngang, cho các tác phẩm đã duyệt."""
+
+    template_name = "backoffice/register_batch.html"
+
+    def _context(self, form):
+        from apps.core.register_form import register_group
+
+        candidates = list(_register_candidates())
+        rows = []
+        for case in candidates:
+            warnings = []
+            if not case.print_quantity:
+                warnings.append(_("chưa có số lượng in"))
+            if not (
+                (case.category and case.category.register_group)
+                or (case.field and case.field.register_group)
+            ):
+                warnings.append(
+                    _("chưa gán nhóm Mẫu 5 cho thể loại/lĩnh vực (xếp vào X. Loại khác)")
+                )
+            rows.append(
+                {
+                    "case": case,
+                    "group": register_group(case),
+                    "has_form5": case.documents.filter(doc_type=DocumentType.FORM_5).exists(),
+                    "warnings": warnings,
+                    "checkbox": next(
+                        (w for w in form["cases"] if str(w.data["value"]) == str(case.pk)), None
+                    ),
+                }
+            )
+        return {
+            "form": form,
+            "rows": rows,
+            "batches": RegistrationBatch.objects.prefetch_related("cases")[:20],
+        }
+
+    def get(self, request):
+        from apps.core.register_form import DEFAULT_AGENCY, DEFAULT_SIGNER_TITLE
+
+        last = RegistrationBatch.objects.first()
+        form = RegisterBatchForm(
+            candidates=_register_candidates(),
+            initial={
+                "issued_on": timezone.localdate(),
+                "agency": last.agency if last else DEFAULT_AGENCY,
+                "signer_title": last.signer_title if last else DEFAULT_SIGNER_TITLE,
+                "signer_name": last.signer_name if last else "",
+            },
+        )
+        return render(request, self.template_name, self._context(form))
+
+    def post(self, request):
+        from apps.core.register_form import build_register_workbook
+        from apps.core.storage import save_generated_document
+
+        form = RegisterBatchForm(request.POST, candidates=_register_candidates())
+        if not form.is_valid():
+            return render(request, self.template_name, self._context(form), status=400)
+        data = form.cleaned_data
+        cases = list(data["cases"])
+        with transaction.atomic():
+            batch = RegistrationBatch.objects.create(
+                number=data["number"].strip(),
+                issued_on=data["issued_on"],
+                agency=data["agency"].strip(),
+                signer_title=data["signer_title"].strip(),
+                signer_name=(data["signer_name"] or "").strip(),
+                created_by=request.user,
+            )
+            batch.cases.set(cases)
+            content = build_register_workbook(batch)
+            filename = (
+                f"Mau5_Dang_ky_xuat_ban_{batch.number.split('/')[0]}_{batch.issued_on:%Y%m%d}.xlsx"
+            )
+            for case in cases:
+                save_generated_document(
+                    user=request.user,
+                    case=case,
+                    doc_type=DocumentType.FORM_5,
+                    filename=filename,
+                    data=content,
+                    mime_type=XLSX_MIME,
+                    note=f"Giấy đăng ký xuất bản số {batch.number} ({len(cases)} tác phẩm)",
+                    request=request,
+                )
+            log_event(
+                actor=request.user,
+                action="registration_batch.create",
+                object_type="RegistrationBatch",
+                object_id=str(batch.pk),
+                data={"number": batch.number, "cases": [str(c.pk) for c in cases]},
+                request=request,
+            )
+        messages.success(
+            request,
+            _("Đã lập Giấy đăng ký xuất bản số %(number)s cho %(n)s tác phẩm.")
+            % {"number": batch.number, "n": len(cases)},
+        )
+        return redirect(reverse("backoffice:register_batch"))
+
+
+class RegisterBatchDownloadView(EditorRequiredMixin, View):
+    def get(self, request, pk):
+        from django.http import HttpResponse
+        from django.utils.encoding import escape_uri_path
+
+        from apps.core.register_form import build_register_workbook
+
+        batch = get_object_or_404(RegistrationBatch, pk=pk)
+        response = HttpResponse(build_register_workbook(batch), content_type=XLSX_MIME)
+        name = f"Mau5_Dang_ky_xuat_ban_{batch.number.split('/')[0]}_{batch.issued_on:%Y%m%d}.xlsx"
+        response["Content-Disposition"] = f"attachment; filename*=UTF-8''{escape_uri_path(name)}"
+        return response

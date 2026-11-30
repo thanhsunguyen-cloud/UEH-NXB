@@ -14,6 +14,11 @@ Hai cách tiếp nhận:
   email hướng dẫn theo dõi hồ sơ. Sau đó: thêm tác giả (tab Tác giả), tải bản thảo, Mẫu 2, Mẫu 3,
   Mẫu 1 nếu có (tab Tài liệu), rồi bấm **"Nộp hồ sơ (thay tác giả)"** ở tab Quy trình.
 
+**Bắt buộc trước khi Tiếp nhận:** có **bản thảo** (BTV tải lên nếu tác giả nộp giấy/email) và
+**hồ sơ tác giả đầy đủ** cho từng tác giả ở tab Tác giả: họ tên, học hàm/học vị, vai trò, đơn vị công tác,
+chức vụ, điện thoại, email, địa chỉ liên hệ (bắt buộc: họ tên, đơn vị, điện thoại, email, địa chỉ).
+Portal không lưu số CCCD (ghi tay trên Mẫu 2, Mẫu 3).
+
 Kiểm tra hồ sơ ở tab **Quy trình → Phiếu kiểm tra tiếp nhận bản thảo**: tích các mục đạt (nội dung
 bản thảo, định dạng, giấy tờ theo trường hợp sách mới/tái bản) → **Lưu phiếu kiểm tra**.
 - Đủ: bấm **Tiếp nhận** (hệ thống cấp mã NXB).
@@ -27,9 +32,16 @@ Giao BTV phụ trách → **Bắt đầu biên tập** → tải **Mẫu 4 – P
 nội dung không phù hợp tôn chỉ, mục đích).
 
 ## Bước 3 – Đăng ký xuất bản
-Tải **Mẫu 5 – Bản đăng ký xuất bản** (và Văn bản kết luận thẩm định nếu có), nộp trực tuyến qua
-Cổng dịch vụ công của Bộ. Có số xác nhận: nhập **ISBN, số và ngày xác nhận đăng ký** ở tab Tổng quan
-→ **Đã đăng ký xuất bản**.
+1. Kiểm tra mỗi tác phẩm đã có **Số lượng in** (tab Tổng quan) và thể loại/lĩnh vực đã được Quản trị viên
+   gán **nhóm Mẫu 5** (I–X).
+2. Mở **Nội bộ → Đăng ký xuất bản (Mẫu 5)**, nhập số giấy (ví dụ `48/ĐKXB-KTTPHCM`), ngày, kính gửi,
+   người ký; **tích chọn nhiều tác phẩm** cùng đăng ký một lần → **Lập Giấy đăng ký xuất bản (Excel)**.
+3. Portal tạo tệp Excel đúng mẫu: **A4 khổ ngang**, phông Times New Roman, vừa chiều ngang trang, lặp
+   tiêu đề bảng ở mỗi trang, xếp tác phẩm theo nhóm I–X, đánh số liên tục; tệp được lưu vào hồ sơ của
+   từng tác phẩm (loại Mẫu 5). Mở tệp để chỉnh sửa nếu cần → in → trình ký → nộp trực tuyến qua
+   Cổng dịch vụ công (kèm bản mềm Excel).
+4. Được chấp thuận: với **từng tác phẩm**, nhập **ISBN, số và ngày xác nhận đăng ký** ở tab Tổng quan
+   → **Đã đăng ký xuất bản**. Từ đây ISBN và số xác nhận **được khóa, lưu vĩnh viễn** cùng hồ sơ.
 
 ## Bước 4 – Ra quyết định xuất bản
 Tải **Mẫu 6 – Quyết định xuất bản**, nhập số và ngày quyết định → **Đã có quyết định xuất bản**.
@@ -43,8 +55,13 @@ nhập số và ngày hợp đồng.
 Sau khi in xong, trước khi phát hành: nộp lưu chiểu 03 bản, tải **Mẫu 9 – Tờ khai nộp lưu chiểu**,
 nhập ngày nộp lưu chiểu → **Đã nộp lưu chiểu** → **Hoàn tất**.
 
-## Biểu mẫu
+## Biểu mẫu (in A4)
+Tất cả biểu mẫu là khổ **A4** (Mẫu 5 khổ ngang; các mẫu Word khổ đứng), dạng Word/Excel để BTV chỉnh sửa,
+in và ký.
 Quản trị viên tải biểu mẫu ở **Quản trị → Biểu mẫu**, chọn **Đối tượng sử dụng**:
 - **Công khai**: Mẫu 1, 2, 3 (khách hàng tải ở trang Biểu mẫu và trang hồ sơ).
 - **Nội bộ**: Mẫu 4, 5, 6, 7, 8, 9 (chỉ BTV tải, hiện ở khung "Việc cần làm" của từng bước).
 Dùng đúng mã `MAU_4` … `MAU_9` để Portal hiện đúng mẫu ở đúng bước.
+
+Quản trị viên gán **Nhóm trong Mẫu 5** cho từng Thể loại/Lĩnh vực ở **Quản trị → Danh mục**
+(ví dụ Giáo trình → VIII; Kinh tế → III). Tác phẩm chưa có nhóm được xếp vào X. Loại khác.
