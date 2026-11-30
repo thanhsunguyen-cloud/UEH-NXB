@@ -38,7 +38,7 @@ class EditorRequiredMixin(LoginRequiredMixin):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        if request.user.role != UserRole.EDITOR or not request.user.is_active:
+        if not request.user.is_editor or not request.user.is_active:
             raise Http404("Không tìm thấy trang yêu cầu.")
         return super().dispatch(request, *args, **kwargs)
 

@@ -66,7 +66,7 @@ def cases_visible_to(user) -> QuerySet[PublicationCase]:
     """
     if not _is_active_authenticated(user):
         return PublicationCase.objects.none()
-    if user.role == UserRole.EDITOR:
+    if user.is_editor:
         return PublicationCase.objects.all()
     if user.role == UserRole.CUSTOMER:
         return PublicationCase.objects.filter(owner=user)
@@ -77,7 +77,7 @@ def can_view_case(user, case: PublicationCase) -> bool:
     """Kiểm tra quyền xem chi tiết hồ sơ."""
     if not _is_active_authenticated(user) or case is None:
         return False
-    if user.role == UserRole.EDITOR:
+    if user.is_editor:
         return True
     if user.role == UserRole.CUSTOMER:
         return case.owner_id == user.pk
@@ -93,7 +93,7 @@ def can_edit_case_info(user, case: PublicationCase) -> bool:
     """
     if not _is_active_authenticated(user) or case is None:
         return False
-    if user.role == UserRole.EDITOR:
+    if user.is_editor:
         return case.status not in EDITOR_READONLY_STATUSES
     if user.role == UserRole.CUSTOMER:
         return case.owner_id == user.pk and case.status in CUSTOMER_EDITABLE_STATUSES
@@ -115,7 +115,7 @@ def can_upload(user, case: PublicationCase, doc_type: str) -> bool:
         return False
     if doc_type not in DocumentType.values:
         return False
-    if user.role == UserRole.EDITOR:
+    if user.is_editor:
         return True
     if user.role == UserRole.CUSTOMER:
         return (
@@ -135,7 +135,7 @@ def can_download(user, document: Document) -> bool:
     """
     if not _is_active_authenticated(user) or document is None:
         return False
-    if user.role == UserRole.EDITOR:
+    if user.is_editor:
         return True
     if user.role == UserRole.CUSTOMER:
         return document.case.owner_id == user.pk and document.doc_type != DocumentType.FORM_4
@@ -151,7 +151,7 @@ def can_view_note(user, note: CaseNote) -> bool:
     """
     if not _is_active_authenticated(user) or note is None:
         return False
-    if user.role == UserRole.EDITOR:
+    if user.is_editor:
         return True
     if user.role == UserRole.CUSTOMER:
         return note.case.owner_id == user.pk and note.visibility == NoteVisibility.CUSTOMER
@@ -164,19 +164,19 @@ def can_change_status(user, case: PublicationCase, to_status: str) -> bool:
 
     if not _is_active_authenticated(user) or case is None:
         return False
-    if user.role == UserRole.ADMIN:
+    if user.role == UserRole.ADMIN and not user.is_editor:
         return False
 
     rule = TRANSITIONS.get((case.status, to_status))
     if rule is None:
         return False
     if rule.actor_role == UserRole.CUSTOMER:
-        if user.role == UserRole.EDITOR:
+        if user.is_editor:
             # BTV nộp thay khách (hồ sơ tiếp nhận trực tiếp, hoặc khách gửi bổ sung qua email/giấy).
             return rule.to_status == CaseStatus.SUBMITTED
         return user.role == UserRole.CUSTOMER and case.owner_id == user.pk
     if rule.actor_role == UserRole.EDITOR:
-        return user.role == UserRole.EDITOR
+        return user.is_editor
     return False
 
 
@@ -187,14 +187,14 @@ def can_manage_system(user) -> bool:
 
 def can_view_publication_stats(user) -> bool:
     """Chỉ EDITOR có quyền xem thống kê danh mục xuất bản."""
-    return _is_active_authenticated(user) and user.role == UserRole.EDITOR
+    return _is_active_authenticated(user) and user.is_editor
 
 
 def can_view_finance(user) -> bool:
     """Chỉ EDITOR có finance_access là VIEW hoặc MANAGE được xem tài chính và công nợ."""
     return (
         _is_active_authenticated(user)
-        and user.role == UserRole.EDITOR
+        and user.is_editor
         and user.finance_access in (FinanceAccess.VIEW, FinanceAccess.MANAGE)
     )
 
@@ -203,6 +203,6 @@ def can_manage_finance(user) -> bool:
     """Chỉ EDITOR có finance_access là MANAGE được ghi nhận/điều chỉnh khoản phải thu, đã thu."""
     return (
         _is_active_authenticated(user)
-        and user.role == UserRole.EDITOR
+        and user.is_editor
         and user.finance_access == FinanceAccess.MANAGE
     )

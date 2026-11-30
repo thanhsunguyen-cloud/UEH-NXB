@@ -15,7 +15,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.urls import reverse
 
-from apps.accounts.models import User, UserRole
+from apps.accounts.models import User
 from apps.core.audit import log_event
 from apps.core.models import CaseStatus, PublicationCase
 from apps.notifications.conf import get_portal_base_url
@@ -90,9 +90,11 @@ def _can_receive(user, actor) -> bool:
 def _editor_recipients(case: PublicationCase, actor) -> list:
     """BTV phụ trách chính; nếu chưa có (hoặc bị khóa / không có email) thì mọi EDITOR hoạt động."""
     editor = case.primary_editor
-    if editor is not None and editor.role == UserRole.EDITOR and _can_receive(editor, None):
+    if editor is not None and editor.is_editor and _can_receive(editor, None):
         return [editor] if _can_receive(editor, actor) else []
-    editors = User.objects.filter(role=UserRole.EDITOR, is_active=True).order_by("email")
+    from apps.accounts.models import editor_users_q
+
+    editors = User.objects.filter(editor_users_q(), is_active=True).order_by("email")
     return [user for user in editors if _can_receive(user, actor)]
 
 

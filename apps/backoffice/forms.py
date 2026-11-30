@@ -34,7 +34,9 @@ REGISTRATION_LOCKED_STATUSES = (
 
 
 def active_editors():
-    return User.objects.filter(role=UserRole.EDITOR, is_active=True).order_by("full_name", "email")
+    from apps.accounts.models import editor_users_q
+
+    return User.objects.filter(editor_users_q(), is_active=True).order_by("full_name", "email")
 
 
 def _add_bootstrap(form: forms.Form) -> None:

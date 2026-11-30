@@ -134,7 +134,7 @@ class FormDownloadView(View):
     def get(self, request, pk: int):
         template = get_object_or_404(FormTemplate, pk=pk, is_active=True)
         if template.audience == FormAudience.INTERNAL and not (
-            request.user.is_authenticated and request.user.role == "EDITOR"
+            request.user.is_authenticated and request.user.is_editor
         ):
             raise Http404("Biểu mẫu nội bộ.")
         storage = get_storage()

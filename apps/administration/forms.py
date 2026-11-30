@@ -58,6 +58,26 @@ class UserFilterForm(BootstrapMixin, forms.Form):
         self._apply_bootstrap()
 
 
+def _clean_editor_options(form, cleaned):
+    """Kiêm biên tập viên chỉ cho ADMIN; quyền tài chính chỉ cho người làm việc biên tập."""
+    role = cleaned.get("role")
+    also_editor = bool(cleaned.get("also_editor"))
+    if also_editor and role != UserRole.ADMIN:
+        form.add_error("also_editor", _("Chỉ Quản trị viên mới chọn được “Kiêm biên tập viên”."))
+    works_as_editor = role == UserRole.EDITOR or (role == UserRole.ADMIN and also_editor)
+    if (
+        not works_as_editor
+        and cleaned.get("finance_access", FinanceAccess.NONE) != FinanceAccess.NONE
+    ):
+        form.add_error(
+            "finance_access",
+            _(
+                "Quyền tài chính chỉ áp dụng cho Biên tập viên hoặc Quản trị viên kiêm biên tập viên."
+            ),
+        )
+    return cleaned
+
+
 class StaffCreateForm(BootstrapMixin, forms.Form):
     email = forms.EmailField(label=_("Email"))
     full_name = forms.CharField(label=_("Họ và tên"), max_length=200)
@@ -66,7 +86,15 @@ class StaffCreateForm(BootstrapMixin, forms.Form):
         label=_("Quyền tài chính"),
         choices=FinanceAccess.choices,
         initial=FinanceAccess.NONE,
-        help_text=_("Chỉ áp dụng cho Biên tập viên."),
+        help_text=_("Chỉ áp dụng cho Biên tập viên (kể cả Quản trị viên kiêm biên tập viên)."),
+    )
+    also_editor = forms.BooleanField(
+        label=_("Kiêm biên tập viên"),
+        required=False,
+        help_text=_(
+            "Chỉ dành cho Quản trị viên: thêm khu Nội bộ để tiếp nhận và xử lý hồ sơ "
+            "như Biên tập viên."
+        ),
     )
 
     def __init__(self, *args, **kwargs):
@@ -85,12 +113,7 @@ class StaffCreateForm(BootstrapMixin, forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        if (
-            cleaned.get("role") != UserRole.EDITOR
-            and cleaned.get("finance_access", FinanceAccess.NONE) != FinanceAccess.NONE
-        ):
-            self.add_error("finance_access", _("Quyền tài chính chỉ áp dụng cho Biên tập viên."))
-        return cleaned
+        return _clean_editor_options(self, cleaned)
 
 
 class UserUpdateForm(BootstrapMixin, forms.Form):
@@ -98,7 +121,18 @@ class UserUpdateForm(BootstrapMixin, forms.Form):
     finance_access = forms.ChoiceField(
         label=_("Quyền tài chính"),
         choices=FinanceAccess.choices,
-        help_text=_("Chỉ áp dụng cho Biên tập viên; vai trò khác luôn là “Không có quyền”."),
+        help_text=_(
+            "Chỉ áp dụng cho Biên tập viên hoặc Quản trị viên kiêm biên tập viên; "
+            "trường hợp khác luôn là “Không có quyền”."
+        ),
+    )
+    also_editor = forms.BooleanField(
+        label=_("Kiêm biên tập viên"),
+        required=False,
+        help_text=_(
+            "Chỉ dành cho Quản trị viên: thêm khu Nội bộ để tiếp nhận và xử lý hồ sơ "
+            "như Biên tập viên."
+        ),
     )
     is_active = forms.BooleanField(label=_("Đang hoạt động (bỏ chọn để khóa)"), required=False)
 
@@ -109,6 +143,15 @@ class UserUpdateForm(BootstrapMixin, forms.Form):
             # Nhân sự không chuyển về Khách hàng (chỉ khóa).
             self.fields["role"].choices = STAFF_ROLE_CHOICES
         self._apply_bootstrap()
+
+    def clean(self):
+        cleaned = super().clean()
+        # Khi sửa: quyền tài chính tự về “Không có quyền” nếu không làm việc biên tập (services).
+        if cleaned.get("also_editor") and cleaned.get("role") != UserRole.ADMIN:
+            self.add_error(
+                "also_editor", _("Chỉ Quản trị viên mới chọn được “Kiêm biên tập viên”.")
+            )
+        return cleaned
 
 
 class CatalogItemForm(BootstrapMixin, forms.ModelForm):

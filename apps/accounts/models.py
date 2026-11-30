@@ -75,6 +75,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         choices=FinanceAccess.choices,
         default=FinanceAccess.NONE,
     )
+    also_editor = models.BooleanField(
+        _("Kiêm biên tập viên"),
+        default=False,
+        help_text=_("Quản trị viên kiêm làm hồ sơ như biên tập viên (khu Nội bộ)."),
+    )
     is_active = models.BooleanField(_("Đang hoạt động"), default=True)
     is_staff = models.BooleanField(_("Quyền truy cập Django Admin"), default=False)
     created_at = models.DateTimeField(_("Ngày tạo"), auto_now_add=True)
@@ -99,7 +104,10 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_editor(self) -> bool:
-        return self.role == UserRole.EDITOR
+        """Làm được việc của biên tập viên: EDITOR, hoặc ADMIN được đánh dấu kiêm biên tập viên."""
+        return self.role == UserRole.EDITOR or (
+            self.role == UserRole.ADMIN and bool(self.also_editor)
+        )
 
     @property
     def is_admin_role(self) -> bool:
@@ -109,7 +117,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.email = self.email.strip().lower()
         # Chỉ ADMIN mới được vào /django-admin/ (mục 10)
         self.is_staff = self.role == UserRole.ADMIN
-        # Quyền tài chính chỉ có ý nghĩa với EDITOR (mục 5.1)
-        if self.role != UserRole.EDITOR:
+        if self.role != UserRole.ADMIN:
+            self.also_editor = False
+        # Quyền tài chính chỉ có ý nghĩa với người làm việc biên tập (mục 5.1)
+        if not self.is_editor:
             self.finance_access = FinanceAccess.NONE
         super().save(*args, **kwargs)
+
+
+def editor_users_q():
+    """Điều kiện truy vấn người làm được việc biên tập viên."""
+    from django.db.models import Q
+
+    return Q(role=UserRole.EDITOR) | Q(role=UserRole.ADMIN, also_editor=True)

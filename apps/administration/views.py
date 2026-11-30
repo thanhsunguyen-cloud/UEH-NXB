@@ -119,6 +119,7 @@ class UserUpdateView(AdminRequiredMixin, FormView):
         return {
             "role": self.target_user.role,
             "finance_access": self.target_user.finance_access,
+            "also_editor": self.target_user.also_editor,
             "is_active": self.target_user.is_active,
         }
 
