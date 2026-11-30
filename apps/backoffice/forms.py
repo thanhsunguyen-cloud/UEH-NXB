@@ -15,6 +15,7 @@ from apps.core.models import (
     Contributor,
     Document,
     DocumentType,
+    Field,
     NoteVisibility,
     PublicationCase,
     PublicationMode,
@@ -278,3 +279,83 @@ class CaseNoteForm(BootstrapMixin, forms.ModelForm):
 
     def clean_visibility(self):
         return self.cleaned_data.get("visibility") or NoteVisibility.INTERNAL
+
+
+# ---------------------------------------------------------------------------
+# Quy trình cấp phép – Bước 1: tiếp nhận trực tiếp và phiếu kiểm tra
+# ---------------------------------------------------------------------------
+
+
+class DirectIntakeForm(BootstrapMixin, forms.ModelForm):
+    """BTV tạo hồ sơ thay tác giả (nộp giấy, email…). Bắt buộc email người đại diện."""
+
+    rep_email = forms.EmailField(label=_("Email người đại diện"))
+    rep_full_name = forms.CharField(label=_("Họ tên người đại diện"), max_length=200)
+    rep_phone = forms.CharField(label=_("Điện thoại"), max_length=20, required=False)
+    rep_organization = forms.CharField(label=_("Đơn vị công tác"), max_length=255, required=False)
+
+    class Meta:
+        model = PublicationCase
+        fields = [
+            "title",
+            "subtitle",
+            "category",
+            "field",
+            "language",
+            "edition_number",
+            "is_reprint",
+            "publication_mode",
+            "partner_name",
+            "page_count",
+            "book_size",
+            "summary",
+        ]
+        widgets = {"summary": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].queryset = Category.objects.filter(is_active=True)
+        self.fields["field"].queryset = Field.objects.filter(is_active=True)
+
+    def clean_rep_email(self):
+        email = self.cleaned_data["rep_email"].strip().lower()
+        existing = User.objects.filter(email__iexact=email).first()
+        if existing and existing.role != UserRole.CUSTOMER:
+            raise ValidationError(
+                _("Email này là tài khoản nhân sự, không thể làm người đại diện hồ sơ.")
+            )
+        return email
+
+    def clean(self):
+        data = super().clean()
+        if (
+            data.get("publication_mode") == PublicationMode.LINKED
+            and not (data.get("partner_name") or "").strip()
+        ):
+            self.add_error("partner_name", _("Hồ sơ liên kết phải có tên đơn vị liên kết."))
+        return data
+
+
+class IntakeChecklistForm(forms.Form):
+    """Phiếu kiểm tra tiếp nhận bản thảo (Bước 1) – mỗi mục một ô tích."""
+
+    def __init__(self, *args, case=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.core.process import INTAKE_CHECK_ITEMS, intake_checked
+
+        checked = intake_checked(case) if case is not None else {}
+        for item in INTAKE_CHECK_ITEMS:
+            self.fields[item.key] = forms.BooleanField(
+                label=item.label,
+                required=False,
+                initial=checked.get(item.key, False),
+                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            )
+
+    def grouped(self):
+        from apps.core.process import INTAKE_CHECK_ITEMS
+
+        groups: dict[str, list] = {}
+        for item in INTAKE_CHECK_ITEMS:
+            groups.setdefault(item.group, []).append((self[item.key], item.required))
+        return list(groups.items())

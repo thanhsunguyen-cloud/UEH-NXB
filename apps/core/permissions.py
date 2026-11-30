@@ -34,6 +34,9 @@ CUSTOMER_UPLOADABLE_DOC_TYPES = {
     DocumentType.FORM_1,
     DocumentType.FORM_2,
     DocumentType.FORM_3,
+    DocumentType.APPROVAL_DECISION,
+    DocumentType.ACCEPTANCE_MINUTES,
+    DocumentType.REPRINT_NOTE,
     DocumentType.OTHER,
 }
 
@@ -154,6 +157,9 @@ def can_change_status(user, case: PublicationCase, to_status: str) -> bool:
     if rule is None:
         return False
     if rule.actor_role == UserRole.CUSTOMER:
+        if user.role == UserRole.EDITOR:
+            # BTV nộp thay khách (hồ sơ tiếp nhận trực tiếp, hoặc khách gửi bổ sung qua email/giấy).
+            return rule.to_status == CaseStatus.SUBMITTED
         return user.role == UserRole.CUSTOMER and case.owner_id == user.pk
     if rule.actor_role == UserRole.EDITOR:
         return user.role == UserRole.EDITOR

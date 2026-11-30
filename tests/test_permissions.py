@@ -188,7 +188,9 @@ def test_finance_system_stats_and_status_change_permissions(
     case_submitted = PublicationCaseFactory(owner=customer_a, status=CaseStatus.SUBMITTED)
     assert can_change_status(customer_a, case_draft, CaseStatus.SUBMITTED) is True
     assert can_change_status(customer_b, case_draft, CaseStatus.SUBMITTED) is False
-    assert can_change_status(editor_none, case_draft, CaseStatus.SUBMITTED) is False
+    assert (
+        can_change_status(editor_none, case_draft, CaseStatus.SUBMITTED) is True
+    )  # BTV nộp thay khách
     assert can_change_status(editor_none, case_submitted, CaseStatus.ACCEPTED) is True
     assert can_change_status(admin_user, case_submitted, CaseStatus.ACCEPTED) is False
     assert can_change_status(anon, case_draft, CaseStatus.SUBMITTED) is False

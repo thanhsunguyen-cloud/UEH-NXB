@@ -34,6 +34,7 @@ from apps.core.permissions import (
     can_view_note,
     cases_visible_to,
 )
+from apps.core.process import MANUSCRIPT_GUIDE, step_tracker
 from apps.core.workflow import WorkflowError, allowed_transitions, change_status
 from apps.customer.forms import (
     CASE_FIELDS,
@@ -51,6 +52,9 @@ CUSTOMER_DOC_TYPES = [
     DocumentType.FORM_1,
     DocumentType.FORM_2,
     DocumentType.FORM_3,
+    DocumentType.APPROVAL_DECISION,
+    DocumentType.ACCEPTANCE_MINUTES,
+    DocumentType.REPRINT_NOTE,
     DocumentType.OTHER,
 ]
 
@@ -146,6 +150,7 @@ class CustomerNewCaseView(CustomerRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx.setdefault("form", CaseInfoForm())
         ctx["page_title"] = _("Tạo hồ sơ mới")
+        ctx["manuscript_guide"] = MANUSCRIPT_GUIDE
         return ctx
 
     def post(self, request, *args, **kwargs):
@@ -232,11 +237,15 @@ class CustomerCaseDetailView(CustomerRequiredMixin, CaseAccessMixin, TemplateVie
     template_name = "customer/case_detail.html"
 
     def _document_groups(self, user, case):
-        types = [
-            t
-            for t in CUSTOMER_DOC_TYPES
-            if t != DocumentType.FORM_1 or case.publication_mode == PublicationMode.LINKED
-        ]
+        hidden = set()
+        if case.publication_mode != PublicationMode.LINKED:
+            hidden.add(DocumentType.FORM_1)
+        # Sách mới: QĐ phê duyệt, biên bản nghiệm thu; sách tái bản: xác nhận/bản ghi sửa đổi.
+        if case.is_reprint:
+            hidden |= {DocumentType.APPROVAL_DECISION, DocumentType.ACCEPTANCE_MINUTES}
+        else:
+            hidden.add(DocumentType.REPRINT_NOTE)
+        types = [t for t in CUSTOMER_DOC_TYPES if t not in hidden]
         docs = list(case.documents.filter(doc_type__in=types).order_by("doc_type", "-version"))
         # Ô tải trong bảng tài liệu dành cho DRAFT/NEED_SUPPLEMENT; khi REVISION_REQUIRED
         # khách chỉ nộp bản thảo mới ở khối riêng (mục 2.3.6).
@@ -263,6 +272,8 @@ class CustomerCaseDetailView(CustomerRequiredMixin, CaseAccessMixin, TemplateVie
         user = self.request.user
         case = self.case
         editable = can_edit_case_info(user, case)
+        ctx["steps"] = step_tracker(case, for_customer=True)
+        ctx["manuscript_guide"] = MANUSCRIPT_GUIDE
         notes = [
             n
             for n in case.notes.select_related("author").order_by("created_at", "id")

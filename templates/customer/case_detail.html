@@ -9,6 +9,7 @@
     <div class="small text-muted">Mã hồ sơ: <strong>{{ case.display_code }}</strong> · {% include "customer/_status_badge.html" with status=case.status %}</div>
   </div>
 </div>
+{% include "partials/process_steps.html" %}
 
 {# 5. Yêu cầu bổ sung đang mở — hiện nổi bật đầu trang #}
 {% if open_supplements %}
@@ -98,6 +99,9 @@
         <h2 class="h5 fw-bold mb-0">Tài liệu</h2>
         <a href="{{ public_forms_url }}" class="small" target="_blank" rel="noopener">Tải biểu mẫu trống</a>
       </div>
+      <details class="small mb-2" id="yeu-cau-ban-thao"><summary class="fw-semibold">Yêu cầu bản thảo và giấy tờ</summary>
+        <ul class="mb-0 mt-1">{% for g in manuscript_guide %}<li>{{ g }}</li>{% endfor %}</ul>
+      </details>
       {% for group in document_groups %}
         <div class="border-top pt-2 mt-2">
           <div class="fw-semibold">{{ group.label }}</div>

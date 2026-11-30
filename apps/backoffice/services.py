@@ -7,12 +7,14 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from django.db.models import Exists, F, Max, OuterRef, Q, QuerySet, Subquery
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import (
     CaseStatus,
     Document,
     DocumentType,
+    IntakeChannel,
     ManuscriptReview,
     PublicationCase,
     StatusHistory,
@@ -25,6 +27,10 @@ from .forms import UNASSIGNED
 
 # Nhãn nút chuyển trạng thái cho BTV (gói M3 mục 2.4), khóa theo (từ, sang).
 TRANSITION_LABELS: dict[tuple[str, str], str] = {
+    (CaseStatus.DRAFT, CaseStatus.SUBMITTED): _("Nộp hồ sơ (thay tác giả)"),
+    (CaseStatus.NEED_SUPPLEMENT, CaseStatus.SUBMITTED): _(
+        "Nộp lại hồ sơ đã bổ sung (thay tác giả)"
+    ),
     (CaseStatus.SUBMITTED, CaseStatus.ACCEPTED): _("Tiếp nhận"),
     (CaseStatus.SUBMITTED, CaseStatus.NEED_SUPPLEMENT): _("Yêu cầu bổ sung"),
     (CaseStatus.ACCEPTED, CaseStatus.EDITING): _("Bắt đầu biên tập"),
@@ -101,7 +107,7 @@ def filter_cases(cases: QuerySet[PublicationCase], data: dict, user) -> QuerySet
         qs = qs.filter(status=status)
     else:
         # Không hiện hồ sơ Nháp của khách trừ khi lọc "Nháp" tường minh.
-        qs = qs.exclude(status=CaseStatus.DRAFT)
+        qs = qs.exclude(status=CaseStatus.DRAFT, intake_channel=IntakeChannel.ONLINE)
 
     if data.get("mode"):
         qs = qs.filter(publication_mode=data["mode"])
@@ -176,21 +182,38 @@ def queue_groups(cases: QuerySet[PublicationCase]) -> list[dict]:
     )
     definitions = [
         (
+            "direct",
+            _("Bước 1 · Tiếp nhận trực tiếp – đang nhập hồ sơ"),
+            qs.filter(status=CaseStatus.DRAFT, intake_channel=IntakeChannel.DIRECT),
+            CaseStatus.DRAFT,
+        ),
+        (
             "new",
-            _("Mới nộp – chờ tiếp nhận"),
+            _("Bước 1 · Mới nộp – chờ kiểm tra, tiếp nhận"),
             qs.filter(status=CaseStatus.SUBMITTED).exclude(resupplied),
             CaseStatus.SUBMITTED,
         ),
-        ("resupplied", _("Khách đã bổ sung"), qs.filter(resupplied), CaseStatus.SUBMITTED),
+        (
+            "resupplied",
+            _("Bước 1 · Khách đã bổ sung"),
+            qs.filter(resupplied),
+            CaseStatus.SUBMITTED,
+        ),
         (
             "accepted",
-            _("Đã tiếp nhận – chưa giao BTV hoặc chưa bắt đầu biên tập"),
+            _("Bước 2 · Đã tiếp nhận – chờ giao BTV, bắt đầu biên tập"),
             qs.filter(status=CaseStatus.ACCEPTED),
             CaseStatus.ACCEPTED,
         ),
         (
+            "editing",
+            _("Bước 2 · Đang biên tập – chờ duyệt Mẫu 4"),
+            qs.filter(status=CaseStatus.EDITING),
+            CaseStatus.EDITING,
+        ),
+        (
             "revised",
-            _("Khách đã nộp bản thảo sửa"),
+            _("Bước 2 · Tác giả đã nộp bản thảo sửa"),
             qs.filter(
                 status=CaseStatus.REVISION_REQUIRED,
                 max_manuscript_version__gt=F("reviewed_version"),
@@ -199,19 +222,19 @@ def queue_groups(cases: QuerySet[PublicationCase]) -> list[dict]:
         ),
         (
             "approved",
-            _("Chờ đăng ký xuất bản"),
+            _("Bước 3 · Chờ đăng ký xuất bản"),
             qs.filter(status=CaseStatus.REVIEW_APPROVED),
             CaseStatus.REVIEW_APPROVED,
         ),
         (
             "registered",
-            _("Chờ quyết định xuất bản"),
+            _("Bước 4 · Chờ ra quyết định xuất bản"),
             qs.filter(status=CaseStatus.REGISTERED),
             CaseStatus.REGISTERED,
         ),
         (
             "decision",
-            _("Chờ nộp lưu chiểu"),
+            _("Bước 5–6 · Ký hợp đồng, nộp lưu chiểu"),
             qs.filter(status=CaseStatus.DECISION_ISSUED),
             CaseStatus.DECISION_ISSUED,
         ),
@@ -250,3 +273,56 @@ def jsonable(value):
 
 def snapshot(instance, fields) -> dict:
     return {name: jsonable(getattr(instance, name)) for name in fields}
+
+
+# ---------------------------------------------------------------------------
+# Tiếp nhận trực tiếp: tài khoản người đại diện
+# ---------------------------------------------------------------------------
+
+
+def get_or_create_representative(*, email: str, full_name: str, phone: str, organization: str):
+    """Tìm tài khoản khách theo email; chưa có thì tạo (không mật khẩu – tự đặt sau)."""
+    from apps.accounts.models import User, UserRole
+
+    user = User.objects.filter(email__iexact=email).first()
+    if user:
+        return user, False
+    user = User(
+        email=email,
+        full_name=full_name,
+        phone=phone or "",
+        organization=organization or "",
+        role=UserRole.CUSTOMER,
+    )
+    user.set_unusable_password()
+    user.save()
+    return user, True
+
+
+def send_representative_welcome(request, user, case) -> None:
+    """Báo người đại diện: NXB đã tạo hồ sơ thay; cách đăng nhập để theo dõi."""
+    import logging
+
+    from django.core.mail import send_mail
+
+    reset_url = request.build_absolute_uri(reverse("account_reset_password"))
+    login_url = request.build_absolute_uri(reverse("accounts:login"))
+    body = (
+        f"Xin chào {user.full_name},\n\n"
+        "Nhà xuất bản Kinh tế TP. Hồ Chí Minh đã tiếp nhận và tạo hồ sơ xuất bản "
+        f"“{case.title}” (mã {case.display_code}) trên Cổng thông tin xuất bản, "
+        "với bạn là người đại diện.\n\n"
+        "Để theo dõi tiến độ hồ sơ, bạn có thể:\n"
+        f"- Đăng nhập bằng tài khoản Google của email này tại: {login_url}\n"
+        f"- Hoặc đặt mật khẩu tại: {reset_url}\n\n"
+        "Trân trọng,\nNhà xuất bản Kinh tế TP. Hồ Chí Minh\nEmail: nxbkt@ueh.edu.vn\n"
+    )
+    try:
+        send_mail(
+            "[NXB Kinh tế TP.HCM] Hồ sơ xuất bản đã được tạo cho bạn",
+            body,
+            None,
+            [user.email],
+        )
+    except Exception:  # noqa: BLE001 - lỗi email không làm hỏng thao tác tiếp nhận
+        logging.getLogger(__name__).exception("Gửi email chào người đại diện thất bại")

@@ -35,6 +35,7 @@ from tests.factories import (
     FeeTypeFactory,
     PublicationCaseFactory,
     UserFactory,
+    complete_intake,
 )
 
 BASE_URL = "https://portal.example.vn"
@@ -184,6 +185,7 @@ def test_need_supplement(run, customer_a, editor_none):
 @pytest.mark.django_db
 def test_accepted_contains_nxb_code(run, customer_a, editor_none):
     case = PublicationCaseFactory(owner=customer_a, status=CaseStatus.SUBMITTED)
+    complete_intake(case)
     run(case, CaseStatus.ACCEPTED, editor_none)
 
     case.refresh_from_db()

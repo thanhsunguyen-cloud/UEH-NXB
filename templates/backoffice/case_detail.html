@@ -14,6 +14,7 @@
       Mã hiển thị: <strong>{{ case.display_code }}</strong> ·
       Mã NXB: <strong id="nxb-code">{{ case.nxb_code|default:"chưa cấp" }}</strong> ·
       ISBN: <strong id="isbn">{{ case.isbn|default:"chưa có" }}</strong> ·
+      {{ case.get_intake_channel_display }} ·
       {% include "backoffice/_status_badge.html" %}
     </div>
   </div>
@@ -21,6 +22,9 @@
     <a class="btn btn-outline-success btn-sm" id="finance-link" href="{{ finance_url }}">Xem tài chính hồ sơ</a>
   {% endif %}
 </div>
+
+{% include "partials/process_steps.html" %}
+{% include "backoffice/_step_panel.html" %}
 
 <ul class="nav nav-tabs flex-nowrap overflow-auto" role="tablist">
   <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'overview' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button">Tổng quan</button></li>

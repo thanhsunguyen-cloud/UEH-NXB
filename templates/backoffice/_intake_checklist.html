@@ -1,0 +1,24 @@
+<div class="border rounded p-3 mb-3" id="intake-checklist">
+  <h2 class="h6 fw-bold mb-1">Phiếu kiểm tra tiếp nhận bản thảo (Bước 1)</h2>
+  <p class="small text-muted mb-2">Đánh dấu các mục đạt. Mục có dấu <span class="text-danger">*</span> phải đạt mới bấm được “Tiếp nhận”.
+    {% if intake_info.by %}Lần lưu gần nhất: {{ intake_info.by }}.{% endif %}</p>
+  <form method="post" action="{% url 'backoffice:intake_checklist' case.pk %}">
+    {% csrf_token %}
+    <fieldset {% if not intake_editable %}disabled{% endif %}>
+      <div class="row g-3">
+        {% for group, fields in intake_form.grouped %}
+          <div class="col-12 col-md-4">
+            <div class="small fw-semibold mb-1">{{ group }}</div>
+            {% for f, required in fields %}
+              <div class="form-check small">
+                {{ f }}
+                <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      {% if intake_editable %}<button type="submit" class="btn btn-sm btn-outline-primary mt-2">Lưu phiếu kiểm tra</button>{% endif %}
+    </fieldset>
+  </form>
+</div>

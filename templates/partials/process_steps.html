@@ -1,0 +1,13 @@
+{% comment %}Thanh tiến độ quy trình cấp phép 6 bước. Biến: steps (apps.core.process.step_tracker).{% endcomment %}
+<ol class="list-unstyled d-flex flex-wrap gap-2 mb-3 small" aria-label="Tiến độ quy trình cấp phép">
+  {% for s in steps %}
+    <li class="px-2 py-1 rounded border
+      {% if s.state == 'done' %}bg-success-subtle border-success-subtle text-success-emphasis
+      {% elif s.state == 'current' %}bg-primary text-white border-primary fw-semibold
+      {% elif s.state == 'skip' %}text-muted text-decoration-line-through
+      {% else %}bg-white text-muted{% endif %}"
+      {% if s.state == 'current' %}aria-current="step"{% endif %}>
+      {% if s.state == 'done' %}✓{% else %}{{ s.number }}.{% endif %} {{ s.title }}
+    </li>
+  {% endfor %}
+</ol>

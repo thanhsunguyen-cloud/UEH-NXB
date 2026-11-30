@@ -1,3 +1,4 @@
+{% if steps.0.state == 'current' %}{% include "backoffice/_intake_checklist.html" %}{% endif %}
 <div class="row g-4">
   <div class="col-12 col-lg-7">
     <h2 class="h6 fw-bold">Chuyển trạng thái <span class="small text-muted fw-normal">(hiện tại: {{ case.get_status_display }})</span></h2>

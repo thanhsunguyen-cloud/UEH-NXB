@@ -16,7 +16,7 @@ from apps.core.models import (
     SupplementRequest,
     SupplementStatus,
 )
-from tests.factories import ContributorFactory, DocumentFactory, EditorFactory
+from tests.factories import ContributorFactory, DocumentFactory, EditorFactory, complete_intake
 from tests.test_backoffice_views import VALID_ISBN, detail_url, info_data, make_case, messages_of
 
 
@@ -73,6 +73,10 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
     )
     ContributorFactory(case=case, full_name="Tác giả Liên Kết")
 
+    # SUBMITTED -> ACCEPTED: thiếu phiếu kiểm tra tiếp nhận bị chặn
+    response = transition(editor_client, case, CaseStatus.ACCEPTED)
+    assert_blocked(response, case, CaseStatus.SUBMITTED, "Phiếu kiểm tra tiếp nhận")
+    complete_intake(case)
     # SUBMITTED -> ACCEPTED (cấp mã NXB)
     response = transition(editor_client, case, CaseStatus.ACCEPTED)
     case.refresh_from_db()
@@ -123,34 +127,33 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
     case.refresh_from_db()
     assert case.status == CaseStatus.REGISTERED
 
-    # REGISTERED -> DECISION_ISSUED: thiếu QĐXB, Mẫu 6, Mẫu 7, số hợp đồng
+    # REGISTERED -> DECISION_ISSUED (Bước 4): thiếu QĐXB, Mẫu 6
     response = transition(editor_client, case, CaseStatus.DECISION_ISSUED)
+    assert_blocked(response, case, CaseStatus.REGISTERED, "decision_number", "FORM_6")
+    editor_client.post(
+        reverse("backoffice:case_update", args=[case.pk]),
+        info_data(case, decision_number="45/QĐ-NXBKT", decision_date="2026-11-22"),
+    )
+    add_doc(case, DocumentType.FORM_6, editor)
+    transition(editor_client, case, CaseStatus.DECISION_ISSUED)
+    case.refresh_from_db()
+    assert case.status == CaseStatus.DECISION_ISSUED
+
+    # DECISION_ISSUED -> DEPOSITED (Bước 5 + 6): thiếu hợp đồng, Mẫu 9, ngày lưu chiểu
+    response = transition(editor_client, case, CaseStatus.DEPOSITED)
     assert_blocked(
-        response, case, CaseStatus.REGISTERED, "decision_number", "FORM_6", "FORM_7", "contract"
+        response, case, CaseStatus.DECISION_ISSUED, "FORM_7", "contract", "FORM_9", "deposit_date"
     )
     editor_client.post(
         reverse("backoffice:case_update", args=[case.pk]),
         info_data(
             case,
-            decision_number="45/QĐ-NXBKT",
-            decision_date="2026-11-22",
             contract_number="HĐ-01/2026",
-            contract_date="2026-11-21",
+            contract_date="2026-11-23",
+            deposit_date="2026-11-25",
         ),
     )
-    add_doc(case, DocumentType.FORM_6, editor)
-    add_doc(case, DocumentType.FORM_7, editor)
-    transition(editor_client, case, CaseStatus.DECISION_ISSUED)
-    case.refresh_from_db()
-    assert case.status == CaseStatus.DECISION_ISSUED
-
-    # DECISION_ISSUED -> DEPOSITED: thiếu Mẫu 9, ngày lưu chiểu
-    response = transition(editor_client, case, CaseStatus.DEPOSITED)
-    assert_blocked(response, case, CaseStatus.DECISION_ISSUED, "FORM_9", "deposit_date")
-    editor_client.post(
-        reverse("backoffice:case_update", args=[case.pk]),
-        info_data(case, deposit_date="2026-11-25"),
-    )
+    add_doc(case, DocumentType.FORM_8, editor)
     add_doc(case, DocumentType.FORM_9, editor)
     transition(editor_client, case, CaseStatus.DEPOSITED)
     case.refresh_from_db()

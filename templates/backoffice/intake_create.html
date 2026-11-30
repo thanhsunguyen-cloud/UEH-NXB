@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Tiếp nhận hồ sơ trực tiếp{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{% url 'backoffice:queue' %}">Hồ sơ cần xử lý</a></li>
+  <li class="breadcrumb-item active">Tiếp nhận trực tiếp</li></ol></nav>
+<h1 class="h4 mb-1">Tiếp nhận hồ sơ trực tiếp</h1>
+<p class="text-muted small">Dùng khi tác giả nộp hồ sơ giấy, qua email hoặc tại NXB. Biên tập viên nhập thông tin thay tác giả;
+  hệ thống tự tạo tài khoản cho người đại diện (nếu chưa có) và gửi email hướng dẫn theo dõi hồ sơ.</p>
+<form method="post" class="bg-white border rounded p-3" novalidate>
+  {% csrf_token %}
+  {% include "backoffice/_form_errors.html" with form=form %}
+  <h2 class="h6 fw-bold">Người đại diện hồ sơ</h2>
+  <div class="row g-3 mb-3">
+    {% include "backoffice/_field.html" with field=form.rep_email %}
+    {% include "backoffice/_field.html" with field=form.rep_full_name %}
+    {% include "backoffice/_field.html" with field=form.rep_phone %}
+    {% include "backoffice/_field.html" with field=form.rep_organization %}
+  </div>
+  <h2 class="h6 fw-bold">Thông tin tác phẩm</h2>
+  <div class="row g-3">
+    {% include "backoffice/_field.html" with field=form.title col="col-12" %}
+    {% include "backoffice/_field.html" with field=form.subtitle col="col-12" %}
+    {% include "backoffice/_field.html" with field=form.category %}
+    {% include "backoffice/_field.html" with field=form.field %}
+    {% include "backoffice/_field.html" with field=form.publication_mode %}
+    {% include "backoffice/_field.html" with field=form.partner_name %}
+    {% include "backoffice/_field.html" with field=form.language %}
+    {% include "backoffice/_field.html" with field=form.edition_number %}
+    {% include "backoffice/_field.html" with field=form.is_reprint %}
+    {% include "backoffice/_field.html" with field=form.page_count %}
+    {% include "backoffice/_field.html" with field=form.book_size %}
+    {% include "backoffice/_field.html" with field=form.summary col="col-12" %}
+  </div>
+  <button type="submit" class="btn btn-primary mt-3">Tạo hồ sơ</button>
+</form>
+{% endblock %}
