@@ -16,7 +16,13 @@ from apps.core.models import (
     SupplementRequest,
     SupplementStatus,
 )
-from tests.factories import ContributorFactory, DocumentFactory, EditorFactory, complete_intake
+from tests.factories import (
+    ContributorFactory,
+    DocumentFactory,
+    EditorFactory,
+    complete_dossier,
+    complete_intake,
+)
 from tests.test_backoffice_views import VALID_ISBN, detail_url, info_data, make_case, messages_of
 
 
@@ -73,9 +79,7 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
     )
     ContributorFactory(case=case, full_name="Tác giả Liên Kết")
 
-    # SUBMITTED -> ACCEPTED: thiếu phiếu kiểm tra tiếp nhận bị chặn
-    response = transition(editor_client, case, CaseStatus.ACCEPTED)
-    assert_blocked(response, case, CaseStatus.SUBMITTED, "Phiếu kiểm tra tiếp nhận")
+    # Tiếp nhận không bị chặn khi hồ sơ chưa đủ (bổ sung dần đến trước đăng ký xuất bản).
     complete_intake(case)
     # SUBMITTED -> ACCEPTED (cấp mã NXB)
     response = transition(editor_client, case, CaseStatus.ACCEPTED)
@@ -97,7 +101,7 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
     # EDITING -> REVIEW_APPROVED: thiếu kết quả duyệt
     response = transition(editor_client, case, CaseStatus.REVIEW_APPROVED)
     assert_blocked(response, case, CaseStatus.EDITING, "ManuscriptReview")
-    manuscript = add_doc(case, DocumentType.MANUSCRIPT, editor)
+    manuscript = case.documents.get(doc_type=DocumentType.MANUSCRIPT)
     form4 = add_doc(case, DocumentType.FORM_4, editor)
     response = review(editor_client, case, manuscript, form4, ReviewResult.APPROVED)
     assert ManuscriptReview.objects.filter(case=case, result=ReviewResult.APPROVED).count() == 1
@@ -111,8 +115,16 @@ def test_full_linked_workflow_submitted_to_archived(editor_client, editor):
     # REVIEW_APPROVED -> REGISTERED: thiếu ISBN, số/ngày XNĐK, Mẫu 5
     response = transition(editor_client, case, CaseStatus.REGISTERED)
     assert_blocked(
-        response, case, CaseStatus.REVIEW_APPROVED, "ISBN", "registration_number", "FORM_5"
+        response,
+        case,
+        CaseStatus.REVIEW_APPROVED,
+        "ISBN",
+        "registration_number",
+        "FORM_5",
+        "Hồ sơ:",
     )
+    complete_dossier(case, editor)
+    case.refresh_from_db()
     editor_client.post(
         reverse("backoffice:case_update", args=[case.pk]),
         info_data(

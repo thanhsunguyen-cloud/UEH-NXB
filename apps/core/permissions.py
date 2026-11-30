@@ -23,10 +23,15 @@ CUSTOMER_EDITABLE_STATUSES = {
     CaseStatus.NEED_SUPPLEMENT,
 }
 
+# Khách được bổ sung tài liệu đến trước khi đăng ký xuất bản.
 CUSTOMER_UPLOADABLE_STATUSES = {
     CaseStatus.DRAFT,
+    CaseStatus.SUBMITTED,
     CaseStatus.NEED_SUPPLEMENT,
+    CaseStatus.ACCEPTED,
+    CaseStatus.EDITING,
     CaseStatus.REVISION_REQUIRED,
+    CaseStatus.REVIEW_APPROVED,
 }
 
 CUSTOMER_UPLOADABLE_DOC_TYPES = {
@@ -93,6 +98,15 @@ def can_edit_case_info(user, case: PublicationCase) -> bool:
     if user.role == UserRole.CUSTOMER:
         return case.owner_id == user.pk and case.status in CUSTOMER_EDITABLE_STATUSES
     return False
+
+
+def can_edit_contributors(user, case: PublicationCase) -> bool:
+    """Sửa hồ sơ tác giả: khách bổ sung được đến trước khi đăng ký xuất bản; BTV như sửa thông tin."""
+    if not _is_active_authenticated(user) or case is None:
+        return False
+    if user.role == UserRole.CUSTOMER:
+        return case.owner_id == user.pk and case.status in CUSTOMER_UPLOADABLE_STATUSES
+    return can_edit_case_info(user, case)
 
 
 def can_upload(user, case: PublicationCase, doc_type: str) -> bool:

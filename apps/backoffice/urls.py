@@ -10,6 +10,17 @@ urlpatterns = [
     path("", views.BackofficeHomeView.as_view(), name="home"),
     path("can-xu-ly/", views.BackofficeQueueView.as_view(), name="queue"),
     path("tiep-nhan/", views.DirectIntakeCreateView.as_view(), name="intake_create"),
+    path("dang-ky-xuat-ban/", views.RegisterBatchView.as_view(), name="register_batch"),
+    path(
+        "dang-ky-xuat-ban/<int:pk>/tai/",
+        views.RegisterBatchDownloadView.as_view(),
+        name="register_batch_download",
+    ),
+    path(
+        "ho-so/<uuid:case_id>/xac-nhan-du-ho-so/",
+        views.DossierVerifyView.as_view(),
+        name="dossier_verify",
+    ),
     path(
         "ho-so/<uuid:case_id>/phieu-kiem-tra/",
         views.IntakeChecklistView.as_view(),

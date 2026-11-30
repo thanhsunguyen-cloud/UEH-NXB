@@ -17,7 +17,7 @@
           {% for item in items %}
             <tr>
               <td>{{ item.sort_order }}</td>
-              <td>{{ item.name }}</td>
+              <td>{{ item.name }}{% if item.register_group %} <span class="badge text-bg-light border">Mẫu 5: {{ item.register_group }}</span>{% endif %}</td>
               <td>{% if item.is_active %}<span class="badge text-bg-success">Đang dùng</span>{% else %}<span class="badge text-bg-secondary">Đã tắt</span>{% endif %}</td>
               <td class="text-end text-nowrap">
                 <a class="btn btn-outline-primary btn-sm" href="{% url 'administration:catalog_update' kind item.pk %}">Sửa</a>

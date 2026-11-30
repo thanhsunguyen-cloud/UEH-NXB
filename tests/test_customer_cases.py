@@ -303,8 +303,8 @@ def test_contributor_invalid_form(client, customer_a):
 
 
 @pytest.mark.django_db
-def test_contributor_changes_blocked_when_submitted(client, customer_a):
-    case = PublicationCaseFactory(owner=customer_a, status=CaseStatus.SUBMITTED)
+def test_contributor_changes_blocked_after_registration(client, customer_a):
+    case = PublicationCaseFactory(owner=customer_a, status=CaseStatus.REGISTERED)
     contributor = ContributorFactory(case=case, full_name="Giữ nguyên")
     client.force_login(customer_a)
 

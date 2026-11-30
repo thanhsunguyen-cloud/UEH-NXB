@@ -63,10 +63,28 @@ class AppendOnlyManager(models.Manager.from_queryset(AppendOnlyQuerySet)):
 # ---------------------------------------------------------------------------
 
 
+class RegisterGroup(models.TextChoices):
+    """10 nhóm xuất bản phẩm trong Giấy đăng ký xuất bản (Mẫu 5)."""
+
+    G1 = "I", _("I. Chính trị, An ninh, Quốc phòng, Pháp luật")
+    G2 = "II", _("II. Khoa học tự nhiên, Công nghệ, Kỹ thuật")
+    G3 = "III", _("III. Kinh tế")
+    G4 = "IV", _("IV. Khoa học xã hội, Văn hóa nghệ thuật")
+    G5 = "V", _("V. Tôn giáo")
+    G6 = "VI", _("VI. Văn học")
+    G7 = "VII", _("VII. Thiếu niên, Nhi đồng, Truyện tranh")
+    G8 = "VIII", _("VIII. Giáo khoa, Giáo trình, Tham khảo giáo dục")
+    G9 = "IX", _("IX. Từ điển")
+    G10 = "X", _("X. Loại khác")
+
+
 class Category(TimeStampedModel):
     """Thể loại sách."""
 
     name = models.CharField(_("Tên thể loại"), max_length=200, unique=True)
+    register_group = models.CharField(
+        _("Nhóm trong Mẫu 5"), max_length=4, choices=RegisterGroup.choices, blank=True
+    )
     is_active = models.BooleanField(_("Đang sử dụng"), default=True)
     sort_order = models.PositiveIntegerField(_("Thứ tự hiển thị"), default=0)
 
@@ -83,6 +101,9 @@ class Field(TimeStampedModel):
     """Lĩnh vực chuyên môn (dùng cho Mẫu 5)."""
 
     name = models.CharField(_("Tên lĩnh vực"), max_length=200, unique=True)
+    register_group = models.CharField(
+        _("Nhóm trong Mẫu 5"), max_length=4, choices=RegisterGroup.choices, blank=True
+    )
     is_active = models.BooleanField(_("Đang sử dụng"), default=True)
     sort_order = models.PositiveIntegerField(_("Thứ tự hiển thị"), default=0)
 
@@ -211,6 +232,11 @@ class PublicationCase(TimeStampedModel):
         default=PublicationMode.SELF,
     )
     partner_name = models.CharField(_("Đơn vị liên kết"), max_length=255, blank=True)
+    partner_address = models.CharField(_("Địa chỉ đơn vị liên kết"), max_length=255, blank=True)
+    print_quantity = models.PositiveIntegerField(_("Số lượng in (cuốn)"), null=True, blank=True)
+    e_publication = models.CharField(
+        _("Xuất bản phẩm điện tử (website / nhà cung cấp)"), max_length=255, blank=True
+    )
     summary = models.TextField(_("Tóm tắt nội dung"), blank=True)
     page_count = models.PositiveIntegerField(_("Số trang"), null=True, blank=True)
     book_size = models.CharField(_("Khổ sách"), max_length=50, blank=True)
@@ -234,6 +260,18 @@ class PublicationCase(TimeStampedModel):
     )
     # Phiếu kiểm tra tiếp nhận (Bước 1): {"items": {mã: true}, "by": id, "at": ISO}
     intake_checklist = models.JSONField(_("Phiếu kiểm tra tiếp nhận"), default=dict, blank=True)
+    # BTV xác nhận đã kiểm tra đủ hồ sơ – điều kiện để đăng ký xuất bản
+    dossier_verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("BTV xác nhận đủ hồ sơ"),
+    )
+    dossier_verified_at = models.DateTimeField(
+        _("Thời điểm xác nhận đủ hồ sơ"), null=True, blank=True
+    )
 
     # Cờ nội bộ chỉ được bật bởi apps.core.workflow.change_status()
     _allow_status_mutation: bool = False
@@ -251,6 +289,7 @@ class PublicationCase(TimeStampedModel):
             self.isbn = normalize_isbn(self.isbn)
         else:
             self.isbn = None
+        self._guard_registration_lock()
 
         if not self._state.adding and not self._allow_status_mutation:
             previous = (
@@ -268,6 +307,32 @@ class PublicationCase(TimeStampedModel):
                     raise ValidationError(_("Mã NXB sau khi cấp không bao giờ được phép thay đổi."))
 
         super().save(*args, **kwargs)
+
+    REGISTRATION_LOCKED_FIELDS = ("isbn", "registration_number", "registration_date")
+
+    def _guard_registration_lock(self) -> None:
+        """ISBN và số/ngày xác nhận đăng ký không đổi được sau khi hồ sơ đã đăng ký xuất bản."""
+        if self._state.adding or self.status not in (
+            CaseStatus.REGISTERED,
+            CaseStatus.DECISION_ISSUED,
+            CaseStatus.DEPOSITED,
+            CaseStatus.COMPLETED,
+            CaseStatus.ARCHIVED,
+        ):
+            return
+        stored = (
+            type(self)
+            .objects.filter(pk=self.pk, status=self.status)
+            .values(*self.REGISTRATION_LOCKED_FIELDS)
+            .first()
+        )
+        if stored is None:
+            return
+        for name in self.REGISTRATION_LOCKED_FIELDS:
+            if stored[name] != getattr(self, name):
+                raise PermissionDenied(
+                    _("ISBN và số xác nhận đăng ký đã khóa sau khi đăng ký xuất bản.")
+                )
 
     @property
     def display_code(self) -> str:
@@ -316,6 +381,8 @@ class Contributor(TimeStampedModel):
     phone = models.CharField(_("Số điện thoại"), max_length=20, blank=True)
     order = models.PositiveSmallIntegerField(_("Thứ tự hiển thị"), default=1)
     affiliation = models.CharField(_("Đơn vị công tác"), max_length=255, blank=True)
+    position = models.CharField(_("Chức vụ"), max_length=150, blank=True)
+    address = models.CharField(_("Địa chỉ liên hệ"), max_length=255, blank=True)
 
     class Meta:
         verbose_name = _("Tác giả tác phẩm")
@@ -889,3 +956,30 @@ class UploadSession(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"UploadSession {self.pk} ({self.filename} — {self.status})"
+
+
+class RegistrationBatch(TimeStampedModel):
+    """Một lần lập Giấy đăng ký xuất bản (Mẫu 5) cho nhiều tác phẩm."""
+
+    number = models.CharField(_("Số giấy đăng ký"), max_length=60)
+    issued_on = models.DateField(_("Ngày lập"))
+    agency = models.CharField(_("Kính gửi"), max_length=255)
+    signer_title = models.CharField(_("Chức danh người ký"), max_length=120)
+    signer_name = models.CharField(_("Người ký"), max_length=120, blank=True)
+    cases = models.ManyToManyField(
+        PublicationCase, related_name="registration_batches", verbose_name=_("Tác phẩm")
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("Người lập"),
+    )
+
+    class Meta:
+        verbose_name = _("Lần đăng ký xuất bản (Mẫu 5)")
+        verbose_name_plural = _("Các lần đăng ký xuất bản (Mẫu 5)")
+        ordering = ["-issued_on", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.number} ({self.issued_on:%d/%m/%Y})"

@@ -157,6 +157,90 @@ MANUSCRIPT_GUIDE: tuple[str, ...] = (
 )
 
 
+# Hồ sơ tác giả "đầy đủ theo mẫu" (Mẫu 2, Mẫu 3) để quản lý, truy xuất về sau.
+# Không lưu số CCCD (ghi tay trên giấy).
+AUTHOR_REQUIRED_FIELDS: tuple[tuple[str, str], ...] = (
+    ("full_name", "họ tên"),
+    ("affiliation", "đơn vị công tác"),
+    ("phone", "điện thoại"),
+    ("email", "email"),
+    ("address", "địa chỉ liên hệ"),
+)
+
+
+def contributors_missing(case: PublicationCase) -> list[str]:
+    """Mỗi tác giả còn thiếu thông tin nào; rỗng nếu đầy đủ (và có ít nhất 1 tác giả)."""
+    people = list(case.contributors.all().order_by("order", "id"))
+    if not people:
+        return ["Chưa có tác giả nào"]
+    result = []
+    for person in people:
+        lacking = [label for name, label in AUTHOR_REQUIRED_FIELDS if not getattr(person, name)]
+        if lacking:
+            result.append(f"{person.full_name or 'Tác giả'}: thiếu {', '.join(lacking)}")
+    return result
+
+
+def dossier_items_missing(case: PublicationCase) -> list[str]:
+    """Giấy tờ/thông tin còn thiếu (hệ thống tự kiểm), chưa tính bước BTV xác nhận."""
+    result: list[str] = []
+    if not _has_doc(case, DocumentType.MANUSCRIPT):
+        result.append("Bản thảo")
+    if not _has_doc(case, DocumentType.FORM_2):
+        result.append("Mẫu 2 – Giấy chấp thuận")
+    if not _has_doc(case, DocumentType.FORM_3):
+        result.append("Mẫu 3 – Đơn đề nghị")
+    if case.publication_mode == PublicationMode.LINKED:
+        if not _has_doc(case, DocumentType.FORM_1):
+            result.append("Mẫu 1 – Giấy ủy quyền (xuất bản liên kết)")
+        if not (case.partner_name or "").strip():
+            result.append("Tên đơn vị liên kết")
+    result.extend(f"Hồ sơ tác giả – {item}" for item in contributors_missing(case))
+    lacking = intake_missing(case)
+    if lacking:
+        result.append(f"Phiếu kiểm tra tiếp nhận bản thảo (còn {len(lacking)} mục chưa đạt)")
+    if not case.print_quantity:
+        result.append("Số lượng in")
+    return result
+
+
+# Tài liệu thuộc "hồ sơ đăng ký" – thay đổi sau khi BTV xác nhận thì phải xác nhận lại.
+DOSSIER_DOC_TYPES = (
+    DocumentType.MANUSCRIPT,
+    DocumentType.FORM_1,
+    DocumentType.FORM_2,
+    DocumentType.FORM_3,
+    DocumentType.APPROVAL_DECISION,
+    DocumentType.ACCEPTANCE_MINUTES,
+    DocumentType.REPRINT_NOTE,
+)
+
+
+def dossier_verification_valid(case: PublicationCase) -> bool:
+    """BTV đã xác nhận đủ hồ sơ và từ đó tới nay không có tài liệu/tác giả nào thay đổi."""
+    at = case.dossier_verified_at
+    if not (case.dossier_verified_by_id and at):
+        return False
+    if case.documents.filter(doc_type__in=DOSSIER_DOC_TYPES, uploaded_at__gt=at).exists():
+        return False
+    return not case.contributors.filter(updated_at__gt=at).exists()
+
+
+def dossier_missing(case: PublicationCase) -> list[str]:
+    """Hồ sơ còn thiếu gì để được ĐĂNG KÝ XUẤT BẢN (duyệt đăng ký).
+
+    Trước đó (tạo, nộp, tiếp nhận, biên tập) hồ sơ được bổ sung dần, không bị chặn.
+    Điều kiện cuối: biên tập viên kiểm tra và xác nhận đủ hồ sơ.
+    """
+    result = dossier_items_missing(case)
+    if not dossier_verification_valid(case):
+        if case.dossier_verified_at:
+            result.append("BTV xác nhận lại đủ hồ sơ (hồ sơ đã thay đổi sau lần xác nhận trước)")
+        else:
+            result.append("Biên tập viên kiểm tra và xác nhận đủ hồ sơ")
+    return result
+
+
 def intake_checked(case: PublicationCase) -> dict[str, bool]:
     items = (case.intake_checklist or {}).get("items") or {}
     return {key: bool(items.get(key)) for key in INTAKE_KEYS}
@@ -250,10 +334,16 @@ def step_work(case: PublicationCase) -> StepWork | None:
                     optional=True,
                 )
             )
+        req.append(
+            Requirement(
+                "Hồ sơ tác giả đầy đủ (họ tên, đơn vị, điện thoại, email, địa chỉ)",
+                not contributors_missing(case),
+            )
+        )
         req.append(Requirement("Phiếu kiểm tra tiếp nhận bản thảo", not intake_missing(case)))
         work.hints.append(
-            "Hồ sơ đủ và phiếu kiểm tra đạt thì bấm “Tiếp nhận” (hệ thống cấp mã NXB); "
-            "thiếu thì “Yêu cầu bổ sung”."
+            "Được tiếp nhận và bổ sung dần; hồ sơ chỉ cần đủ trước khi đăng ký xuất bản (Bước 3). "
+            "Thiếu giấy tờ thì “Yêu cầu bổ sung” hoặc ghi chú cho tác giả."
         )
     elif now == 2:
         req.append(
@@ -272,11 +362,19 @@ def step_work(case: PublicationCase) -> StepWork | None:
     elif now == 3:
         req.append(
             Requirement(
-                "Mẫu 5 – Bản đăng ký xuất bản",
+                "Mẫu 5 – Giấy đăng ký xuất bản (lập chung nhiều tác phẩm ở trang "
+                "“Đăng ký xuất bản (Mẫu 5)”)",
                 _has_doc(case, DocumentType.FORM_5),
                 "FORM_5",
-                form_code="MAU_5",
             )
+        )
+        missing = dossier_missing(case)
+        req.insert(
+            0,
+            Requirement(
+                "Đủ hồ sơ để đăng ký" + (f" – còn thiếu: {'; '.join(missing)}" if missing else ""),
+                not missing,
+            ),
         )
         req.append(
             Requirement("Giấy chấp thuận của tác giả (Mẫu 2)", _has_doc(case, "FORM_2"), "FORM_2")
@@ -297,8 +395,9 @@ def step_work(case: PublicationCase) -> StepWork | None:
             )
         )
         work.hints.append(
-            "Nộp hồ sơ trực tuyến qua Cổng dịch vụ công của Bộ; có số xác nhận thì nhập vào "
-            "tab Tổng quan rồi bấm “Đã đăng ký xuất bản”."
+            "Nộp hồ sơ trực tuyến qua Cổng dịch vụ công; được chấp thuận thì nhập ISBN, số và "
+            "ngày xác nhận đăng ký của tác phẩm ở tab Tổng quan rồi bấm “Đã đăng ký xuất bản”. "
+            "Sau bước này ISBN và số xác nhận được khóa, lưu vĩnh viễn cùng hồ sơ."
         )
     elif now == 4:
         req.append(

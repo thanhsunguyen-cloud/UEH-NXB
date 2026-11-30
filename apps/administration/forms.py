@@ -125,7 +125,11 @@ class CatalogItemForm(BootstrapMixin, forms.ModelForm):
 
 def catalog_form_class(model):
     """Sinh ModelForm cho đúng model danh mục."""
-    meta = type("Meta", (), {"model": model, "fields": ["name", "sort_order", "is_active"]})
+    fields = ["name", "sort_order", "is_active"]
+    if any(f.name == "register_group" for f in model._meta.get_fields()):
+        # Thể loại / lĩnh vực: gán nhóm I–X để xếp tác phẩm trong Giấy đăng ký xuất bản (Mẫu 5).
+        fields.insert(1, "register_group")
+    meta = type("Meta", (), {"model": model, "fields": fields})
     return type(f"{model.__name__}Form", (CatalogItemForm,), {"Meta": meta})
 
 

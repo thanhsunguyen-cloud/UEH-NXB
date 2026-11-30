@@ -118,8 +118,43 @@ class DocumentFactory(factory.django.DjangoModelFactory):
 
 def complete_intake(case, user=None):
     """Đánh dấu đạt toàn bộ phiếu kiểm tra tiếp nhận (Bước 1) để BTV bấm Tiếp nhận được."""
+    from apps.core.models import DocumentType
     from apps.core.process import INTAKE_KEYS
 
+    if not case.documents.filter(doc_type=DocumentType.MANUSCRIPT).exists():
+        DocumentFactory(case=case, doc_type=DocumentType.MANUSCRIPT, uploaded_by=case.owner)
+    if not case.contributors.exists():
+        ContributorFactory(case=case)
+    case.contributors.filter(affiliation="").update(affiliation="Trường Đại học Kinh tế")
+    case.contributors.filter(phone="").update(phone="0900000000")
+    case.contributors.filter(email="").update(email="tacgia@example.com")
+    case.contributors.filter(address="").update(address="TP. Hồ Chí Minh")
     case.intake_checklist = {"items": {key: True for key in INTAKE_KEYS}}
     case.save(update_fields=["intake_checklist", "updated_at"])
+    return case
+
+
+def complete_dossier(case, user=None):
+    """Đủ hồ sơ để đăng ký xuất bản: bản thảo, Mẫu 2, Mẫu 3 (+Mẫu 1 nếu liên kết),
+    tác giả đầy đủ, phiếu kiểm tra đạt, số lượng in."""
+    from apps.core.models import DocumentType, PublicationMode
+
+    complete_intake(case, user)
+    needed = [DocumentType.FORM_2, DocumentType.FORM_3]
+    if case.publication_mode == PublicationMode.LINKED:
+        needed.append(DocumentType.FORM_1)
+    for doc_type in needed:
+        if not case.documents.filter(doc_type=doc_type).exists():
+            DocumentFactory(case=case, doc_type=doc_type, uploaded_by=user or case.owner)
+    if not case.print_quantity:
+        case.print_quantity = 500
+    # Biên tập viên kiểm tra và xác nhận đủ hồ sơ
+    from django.utils import timezone
+
+    verifier = user if user is not None and getattr(user, "role", "") == "EDITOR" else None
+    case.dossier_verified_by = verifier or EditorFactory()
+    case.dossier_verified_at = timezone.now()
+    case.save(
+        update_fields=["print_quantity", "dossier_verified_by", "dossier_verified_at", "updated_at"]
+    )
     return case

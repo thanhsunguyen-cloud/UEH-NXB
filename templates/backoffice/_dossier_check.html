@@ -1,0 +1,27 @@
+<div class="border rounded p-3 mb-3 {% if dossier_valid %}border-success{% else %}border-warning{% endif %}" id="dossier-check">
+  <h2 class="h6 fw-bold mb-1">Kiểm tra đủ hồ sơ trước khi đăng ký xuất bản</h2>
+  <p class="small text-muted mb-2">Hồ sơ được bổ sung dần; biên tập viên phải kiểm tra và xác nhận <strong>đủ hồ sơ</strong> thì mới đưa được vào Giấy đăng ký xuất bản (Mẫu 5) và chuyển “Đã đăng ký xuất bản”.</p>
+  {% if dossier_items %}
+    <div class="small text-danger mb-2">Còn thiếu:
+      <ul class="mb-0">{% for m in dossier_items %}<li>{{ m }}</li>{% endfor %}</ul>
+    </div>
+  {% else %}
+    <div class="small text-success mb-2">✓ Đủ giấy tờ và thông tin theo danh mục (bản thảo, Mẫu 2, Mẫu 3{% if case.publication_mode == "LINKED" %}, Mẫu 1{% endif %}, hồ sơ tác giả, phiếu kiểm tra, số lượng in).</div>
+  {% endif %}
+  {% if dossier_valid %}
+    <div class="small text-success fw-semibold">✓ Đã xác nhận đủ hồ sơ: {{ case.dossier_verified_by.full_name|default:case.dossier_verified_by.email }}, {{ case.dossier_verified_at|date:"d/m/Y H:i" }}.</div>
+  {% else %}
+    {% if case.dossier_verified_at %}<div class="small text-warning-emphasis mb-1">Hồ sơ đã thay đổi sau lần xác nhận {{ case.dossier_verified_at|date:"d/m/Y H:i" }} – cần kiểm tra và xác nhận lại.</div>{% endif %}
+    <form method="post" action="{% url 'backoffice:dossier_verify' case.pk %}" class="mt-2">
+      {% csrf_token %}
+      <fieldset {% if dossier_items %}disabled{% endif %}>
+        <div class="form-check small mb-2">
+          <input class="form-check-input" type="checkbox" name="confirm" id="dossier-confirm">
+          <label class="form-check-label" for="dossier-confirm">Tôi đã kiểm tra: hồ sơ đầy đủ, đúng tác phẩm, đúng tác giả, giấy tờ hợp lệ.</label>
+        </div>
+        <input type="text" name="note" class="form-control form-control-sm mb-2" placeholder="Ghi chú (không bắt buộc)">
+        <button type="submit" class="btn btn-sm btn-success">Xác nhận đủ hồ sơ</button>
+      </fieldset>
+    </form>
+  {% endif %}
+</div>

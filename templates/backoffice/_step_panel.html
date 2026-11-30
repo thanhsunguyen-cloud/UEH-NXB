@@ -21,6 +21,7 @@
       {% endfor %}
     </ul>
     {% for h in step_work.hints %}<div class="small text-muted">{{ h }}</div>{% endfor %}
+    {% if step_work.number == 3 %}<a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'backoffice:register_batch' %}">Lập Giấy đăng ký xuất bản (Mẫu 5)</a>{% endif %}
   </div>
 </div>
 {% else %}
