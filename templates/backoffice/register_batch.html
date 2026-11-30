@@ -5,7 +5,7 @@
   <li class="breadcrumb-item"><a href="{% url 'backoffice:queue' %}">Hồ sơ cần xử lý</a></li>
   <li class="breadcrumb-item active">Đăng ký xuất bản (Mẫu 5)</li></ol></nav>
 <h1 class="h4 mb-1">Bước 3 · Lập Giấy đăng ký xuất bản (Mẫu 5)</h1>
-<p class="small text-muted">Chọn các tác phẩm đã duyệt bản thảo để đăng ký chung một lần. Portal tạo tệp Excel đúng mẫu
+<p class="small text-muted"><strong>Chỉ tác phẩm đã đủ hồ sơ mới chọn được.</strong> Chọn các tác phẩm đã duyệt bản thảo để đăng ký chung một lần. Portal tạo tệp Excel đúng mẫu
   (A4 khổ ngang, phông Times New Roman, vừa chiều ngang trang, lặp tiêu đề bảng mỗi trang), xếp tác phẩm theo nhóm I–X,
   và lưu tệp vào hồ sơ của từng tác phẩm (loại tài liệu Mẫu 5). BTV mở tệp để chỉnh sửa nếu cần, in, trình ký.</p>
 
@@ -28,7 +28,7 @@
       <tbody>
         {% for r in rows %}
           <tr>
-            <td>{% if r.checkbox %}{{ r.checkbox.tag }}{% endif %}</td>
+            <td>{% if r.checkbox %}{{ r.checkbox.tag }}{% else %}<input type="checkbox" class="form-check-input" disabled title="Chưa đủ hồ sơ">{% endif %}</td>
             <td><a href="{% url 'backoffice:case_detail' r.case.pk %}">{{ r.case.display_code }}</a></td>
             <td>{{ r.case.title }}</td>
             <td>{{ r.group }}</td>
@@ -36,6 +36,7 @@
             <td>{{ r.case.get_publication_mode_display }}</td>
             <td>
               {% if r.has_form5 %}<span class="badge text-bg-info">Đã có Mẫu 5</span>{% endif %}
+              {% if r.missing %}<div class="text-danger">Chưa đủ hồ sơ – còn thiếu: {{ r.missing|join:"; " }}</div>{% endif %}
               {% for w in r.warnings %}<div class="text-warning-emphasis">⚠ {{ w }}</div>{% endfor %}
             </td>
           </tr>

@@ -132,3 +132,21 @@ def complete_intake(case, user=None):
     case.intake_checklist = {"items": {key: True for key in INTAKE_KEYS}}
     case.save(update_fields=["intake_checklist", "updated_at"])
     return case
+
+
+def complete_dossier(case, user=None):
+    """Đủ hồ sơ để đăng ký xuất bản: bản thảo, Mẫu 2, Mẫu 3 (+Mẫu 1 nếu liên kết),
+    tác giả đầy đủ, phiếu kiểm tra đạt, số lượng in."""
+    from apps.core.models import DocumentType, PublicationMode
+
+    complete_intake(case, user)
+    needed = [DocumentType.FORM_2, DocumentType.FORM_3]
+    if case.publication_mode == PublicationMode.LINKED:
+        needed.append(DocumentType.FORM_1)
+    for doc_type in needed:
+        if not case.documents.filter(doc_type=doc_type).exists():
+            DocumentFactory(case=case, doc_type=doc_type, uploaded_by=user or case.owner)
+    if not case.print_quantity:
+        case.print_quantity = 500
+        case.save(update_fields=["print_quantity", "updated_at"])
+    return case

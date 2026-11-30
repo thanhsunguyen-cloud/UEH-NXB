@@ -29,6 +29,7 @@ from tests.factories import (
     EditorFactory,
     PublicationCaseFactory,
     UserFactory,
+    complete_dossier,
 )
 
 pytestmark = pytest.mark.django_db
@@ -124,8 +125,10 @@ def test_intake_checklist_saved_logged_and_unlocks_accept(editor_client, editor)
     assert intake_missing(case)
     assert AuditEvent.objects.filter(case=case, action="case.intake_check").exists()
 
-    with pytest.raises(Exception, match="Phiếu kiểm tra"):
-        change_status(case, CaseStatus.ACCEPTED, editor)
+    # Tiếp nhận không bị chặn; phiếu chưa đạt chỉ chặn ở bước đăng ký xuất bản.
+    from apps.core.process import dossier_missing
+
+    assert any("Phiếu kiểm tra" in m for m in dossier_missing(case))
 
     required = [
         "info_author",
@@ -142,6 +145,7 @@ def test_intake_checklist_saved_logged_and_unlocks_accept(editor_client, editor)
     editor_client.post(url, {key: "on" for key in required})
     case.refresh_from_db()
     assert intake_missing(case) == []
+    assert not any("Phiếu kiểm tra" in m for m in dossier_missing(case))
     change_status(case, CaseStatus.ACCEPTED, editor)
     case.refresh_from_db()
     assert case.status == CaseStatus.ACCEPTED
@@ -347,9 +351,24 @@ def test_register_batch_builds_a4_landscape_excel_and_saves_form5(
         partner_address="Quận 1",
     )
     other = PublicationCaseFactory(status=CaseStatus.EDITING, title="Chưa duyệt")
+    incomplete = PublicationCaseFactory(status=CaseStatus.REVIEW_APPROVED, title="Thiếu hồ sơ")
+    complete_dossier(a)
+    complete_dossier(b)
 
     page = editor_client.get(reverse("backoffice:register_batch")).content.decode()
     assert "Giáo trình Kinh tế vĩ mô" in page and "Chưa duyệt" not in page
+    assert "Chưa đủ hồ sơ – còn thiếu" in page
+    r = editor_client.post(
+        reverse("backoffice:register_batch"),
+        {
+            "number": "1/X",
+            "issued_on": "2026-12-01",
+            "agency": "C",
+            "signer_title": "GĐ",
+            "cases": [str(incomplete.pk)],
+        },
+    )
+    assert r.status_code == 400  # tác phẩm chưa đủ hồ sơ không được đăng ký
 
     r = editor_client.post(
         reverse("backoffice:register_batch"),

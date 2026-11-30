@@ -23,6 +23,7 @@ from tests.factories import (
     ContributorFactory,
     DocumentFactory,
     PublicationCaseFactory,
+    complete_dossier,
     complete_intake,
 )
 
@@ -61,12 +62,9 @@ def _setup_row(row_id: str, customer, editor):
         return case, editor, "Bổ sung mục lục chi tiết", None, None, True
 
     if row_id == "3_NEED_SUPPLEMENT_to_SUBMITTED":
+        # Nộp lại không bắt buộc đủ tài liệu (được bổ sung dần đến trước khi đăng ký xuất bản).
         case = PublicationCaseFactory(owner=customer, status=CaseStatus.NEED_SUPPLEMENT)
-
-        def prepare():
-            _prepare_submittable(case, linked=False)
-
-        return case, customer, "", prepare, None, True
+        return case, customer, "", None, None, False
 
     if row_id == "4_SUBMITTED_to_ACCEPTED":
         case = PublicationCaseFactory(owner=customer, status=CaseStatus.SUBMITTED)
@@ -193,6 +191,7 @@ def _setup_row(row_id: str, customer, editor):
             case.registration_date = date(2026, 6, 1)
             case.save()
             DocumentFactory(case=case, doc_type=DocumentType.FORM_5, version=1, uploaded_by=editor)
+            complete_dossier(case, editor)
 
         return case, editor, "", prepare, None, True
 
@@ -292,8 +291,9 @@ def test_invalid_transition_and_wrong_actor_are_rejected(customer_a, editor_none
     with pytest.raises(WorkflowError):
         change_status(case, CaseStatus.COMPLETED, editor_none)
 
-    with pytest.raises(WorkflowError):
-        change_status(case, CaseStatus.SUBMITTED, editor_none)
+    # Nộp hồ sơ không bắt buộc đủ tài liệu: BTV nộp thay được ngay.
+    change_status(case, CaseStatus.SUBMITTED, editor_none)
+    assert case.status == CaseStatus.SUBMITTED
 
 
 @pytest.mark.django_db

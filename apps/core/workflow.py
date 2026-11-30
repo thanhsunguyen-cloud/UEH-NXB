@@ -53,20 +53,13 @@ def _has_doc(case: PublicationCase, doc_type: str) -> bool:
 
 
 def _check_submit(case: PublicationCase, note: str) -> list[str]:
+    """Nộp/đăng ký thông tin xuất bản: không bắt buộc đủ tài liệu (được bổ sung dần).
+
+    Hồ sơ phải đủ trước khi ĐĂNG KÝ XUẤT BẢN (xem _check_registered / process.dossier_missing).
+    """
     missing: list[str] = []
-    if not _has_doc(case, DocumentType.MANUSCRIPT):
-        missing.append("Bản thảo (MANUSCRIPT)")
-    if not _has_doc(case, DocumentType.FORM_2):
-        missing.append("Mẫu 2 (FORM_2)")
-    if not _has_doc(case, DocumentType.FORM_3):
-        missing.append("Mẫu 3 (FORM_3)")
-    if case.publication_mode == PublicationMode.LINKED:
-        if not _has_doc(case, DocumentType.FORM_1):
-            missing.append("Mẫu 1 (FORM_1) cho hình thức xuất bản liên kết")
-        if not (case.partner_name or "").strip():
-            missing.append("Tên đơn vị liên kết (partner_name)")
-    if not case.contributors.exists():
-        missing.append("Ít nhất 01 tác giả (Contributor)")
+    if case.publication_mode == PublicationMode.LINKED and not (case.partner_name or "").strip():
+        missing.append("Tên đơn vị liên kết (partner_name)")
     return missing
 
 
@@ -77,20 +70,8 @@ def _check_need_supplement(case: PublicationCase, note: str) -> list[str]:
 
 
 def _check_accepted(case: PublicationCase, note: str) -> list[str]:
-    """Bước 1: BTV đã đánh dấu đạt các mục bắt buộc của phiếu kiểm tra tiếp nhận bản thảo."""
-    from apps.core.process import contributors_missing, intake_missing
-
-    result = []
-    if not _has_doc(case, DocumentType.MANUSCRIPT):
-        result.append("Bản thảo (MANUSCRIPT)")
-    for item in contributors_missing(case):
-        result.append(f"Hồ sơ tác giả – {item}")
-    missing = intake_missing(case)
-    if missing:
-        result.append(
-            f"Phiếu kiểm tra tiếp nhận bản thảo chưa đạt (còn {len(missing)} mục bắt buộc)"
-        )
-    return result
+    """Bước 1: tiếp nhận không bị chặn; giấy tờ còn thiếu được bổ sung trước khi đăng ký xuất bản."""
+    return []
 
 
 def _check_none(case: PublicationCase, note: str) -> list[str]:
@@ -145,6 +126,9 @@ def _check_registered(case: PublicationCase, note: str) -> list[str]:
         missing.append("Ngày xác nhận đăng ký xuất bản (registration_date)")
     if not _has_doc(case, DocumentType.FORM_5):
         missing.append("Mẫu 5 (FORM_5)")
+    from apps.core.process import dossier_missing
+
+    missing.extend(f"Hồ sơ: {item}" for item in dossier_missing(case))
     return missing
 
 

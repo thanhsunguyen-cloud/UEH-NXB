@@ -177,7 +177,10 @@ def test_begin_forbidden_doc_type_or_status_returns_403(client, customer_a, loca
     res = _begin(client, case, doc_type=DocumentType.FORM_4)
     assert res.status_code == 403
 
-    locked = PublicationCaseFactory(owner=customer_a, status=CaseStatus.SUBMITTED)
+    # Khách bổ sung được đến trước khi đăng ký xuất bản; sau đó bị khóa.
+    open_case = PublicationCaseFactory(owner=customer_a, status=CaseStatus.SUBMITTED)
+    assert _begin(client, open_case).status_code == 201
+    locked = PublicationCaseFactory(owner=customer_a, status=CaseStatus.REGISTERED)
     assert _begin(client, locked).status_code == 403
 
 

@@ -35,6 +35,7 @@ from tests.factories import (
     FeeTypeFactory,
     PublicationCaseFactory,
     UserFactory,
+    complete_dossier,
     complete_intake,
 )
 
@@ -241,6 +242,7 @@ def test_registered_contains_isbn(run, customer_a, editor_none):
     case.registration_date = date(2026, 6, 1)
     case.save()
     DocumentFactory(case=case, doc_type=DocumentType.FORM_5, version=1)
+    complete_dossier(case)
 
     run(case, CaseStatus.REGISTERED, editor_none)
 

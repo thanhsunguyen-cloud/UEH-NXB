@@ -14,15 +14,17 @@ Hai cách tiếp nhận:
   email hướng dẫn theo dõi hồ sơ. Sau đó: thêm tác giả (tab Tác giả), tải bản thảo, Mẫu 2, Mẫu 3,
   Mẫu 1 nếu có (tab Tài liệu), rồi bấm **"Nộp hồ sơ (thay tác giả)"** ở tab Quy trình.
 
-**Bắt buộc trước khi Tiếp nhận:** có **bản thảo** (BTV tải lên nếu tác giả nộp giấy/email) và
-**hồ sơ tác giả đầy đủ** cho từng tác giả ở tab Tác giả: họ tên, học hàm/học vị, vai trò, đơn vị công tác,
+**Nguyên tắc:** hồ sơ được tạo, nộp, tiếp nhận và **bổ sung dần** (tác giả hoặc BTV tải thêm bất cứ lúc
+nào trước khi đăng ký); **chỉ khi đủ hồ sơ mới được đăng ký xuất bản (Bước 3)**. Hồ sơ đủ gồm: **bản thảo**
+(BTV tải lên nếu tác giả nộp giấy/email), Mẫu 2, Mẫu 3 (Mẫu 1 nếu liên kết), phiếu kiểm tra đạt, số lượng in
+và **hồ sơ tác giả đầy đủ** cho từng tác giả ở tab Tác giả: họ tên, học hàm/học vị, vai trò, đơn vị công tác,
 chức vụ, điện thoại, email, địa chỉ liên hệ (bắt buộc: họ tên, đơn vị, điện thoại, email, địa chỉ).
 Portal không lưu số CCCD (ghi tay trên Mẫu 2, Mẫu 3).
 
 Kiểm tra hồ sơ ở tab **Quy trình → Phiếu kiểm tra tiếp nhận bản thảo**: tích các mục đạt (nội dung
 bản thảo, định dạng, giấy tờ theo trường hợp sách mới/tái bản) → **Lưu phiếu kiểm tra**.
-- Đủ: bấm **Tiếp nhận** (hệ thống cấp mã NXB).
-- Thiếu: bấm **Yêu cầu bổ sung**, ghi rõ nội dung (gửi email cho tác giả). Tác giả bổ sung online,
+- Bấm **Tiếp nhận** (hệ thống cấp mã NXB) – không cần chờ đủ giấy tờ.
+- Thiếu giấy tờ: bấm **Yêu cầu bổ sung** hoặc ghi chú cho tác giả, ghi rõ nội dung (gửi email cho tác giả). Tác giả bổ sung online,
   hoặc gửi giấy/email thì BTV tải lên rồi bấm **"Nộp lại hồ sơ đã bổ sung (thay tác giả)"**.
 
 ## Bước 2 – Duyệt bản thảo
@@ -32,7 +34,7 @@ Giao BTV phụ trách → **Bắt đầu biên tập** → tải **Mẫu 4 – P
 nội dung không phù hợp tôn chỉ, mục đích).
 
 ## Bước 3 – Đăng ký xuất bản
-1. Kiểm tra mỗi tác phẩm đã có **Số lượng in** (tab Tổng quan) và thể loại/lĩnh vực đã được Quản trị viên
+1. Chỉ tác phẩm **đủ hồ sơ** mới chọn được (trang hiện rõ còn thiếu gì). Kiểm tra mỗi tác phẩm đã có **Số lượng in** (tab Tổng quan) và thể loại/lĩnh vực đã được Quản trị viên
    gán **nhóm Mẫu 5** (I–X).
 2. Mở **Nội bộ → Đăng ký xuất bản (Mẫu 5)**, nhập số giấy (ví dụ `48/ĐKXB-KTTPHCM`), ngày, kính gửi,
    người ký; **tích chọn nhiều tác phẩm** cùng đăng ký một lần → **Lập Giấy đăng ký xuất bản (Excel)**.

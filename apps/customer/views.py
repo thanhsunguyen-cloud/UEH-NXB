@@ -30,6 +30,7 @@ from apps.core.models import (
 from apps.core.permissions import (
     can_download,
     can_edit_case_info,
+    can_edit_contributors,
     can_upload,
     can_view_note,
     cases_visible_to,
@@ -83,21 +84,34 @@ def public_forms_url() -> str:
 
 
 def submit_checklist(case) -> list[dict]:
-    """Danh sách điều kiện nộp, khớp với điều kiện DRAFT→SUBMITTED của change_status."""
+    """Giấy tờ cần đủ trước khi NXB đăng ký xuất bản (được nộp hồ sơ trước, bổ sung sau)."""
+    from apps.core.process import contributors_missing
+
     doc_types = set(case.documents.values_list("doc_type", flat=True))
     items = [
         {"label": _("Bản thảo"), "ok": DocumentType.MANUSCRIPT in doc_types},
-        {"label": _("Mẫu 2"), "ok": DocumentType.FORM_2 in doc_types},
-        {"label": _("Mẫu 3"), "ok": DocumentType.FORM_3 in doc_types},
+        {"label": _("Mẫu 2 – Giấy chấp thuận"), "ok": DocumentType.FORM_2 in doc_types},
+        {"label": _("Mẫu 3 – Đơn đề nghị"), "ok": DocumentType.FORM_3 in doc_types},
     ]
     if case.publication_mode == PublicationMode.LINKED:
         items.append(
-            {"label": _("Mẫu 1 (xuất bản liên kết)"), "ok": DocumentType.FORM_1 in doc_types}
+            {
+                "label": _("Mẫu 1 – Giấy ủy quyền (xuất bản liên kết)"),
+                "ok": DocumentType.FORM_1 in doc_types,
+            }
         )
         items.append(
             {"label": _("Tên đơn vị liên kết"), "ok": bool((case.partner_name or "").strip())}
         )
-    items.append({"label": _("Ít nhất 01 tác giả"), "ok": case.contributors.exists()})
+    people = contributors_missing(case)
+    items.append(
+        {
+            "label": _("Hồ sơ tác giả đầy đủ (họ tên, đơn vị, điện thoại, email, địa chỉ)")
+            + (f" – {'; '.join(people)}" if people else ""),
+            "ok": not people,
+        }
+    )
+    items.append({"label": _("Số lượng in"), "ok": bool(case.print_quantity)})
     return items
 
 
@@ -272,6 +286,7 @@ class CustomerCaseDetailView(CustomerRequiredMixin, CaseAccessMixin, TemplateVie
         user = self.request.user
         case = self.case
         editable = can_edit_case_info(user, case)
+        ctx["can_edit_contributors"] = can_edit_contributors(user, case)
         ctx["steps"] = step_tracker(case, for_customer=True)
         ctx["manuscript_guide"] = MANUSCRIPT_GUIDE
         notes = [
@@ -295,7 +310,16 @@ class CustomerCaseDetailView(CustomerRequiredMixin, CaseAccessMixin, TemplateVie
                 "can_edit": editable,
                 "contributors": case.contributors.all(),
                 "document_groups": self._document_groups(user, case),
-                "show_checklist": case.status in (CaseStatus.DRAFT, CaseStatus.NEED_SUPPLEMENT),
+                "show_checklist": case.status
+                in (
+                    CaseStatus.DRAFT,
+                    CaseStatus.SUBMITTED,
+                    CaseStatus.NEED_SUPPLEMENT,
+                    CaseStatus.ACCEPTED,
+                    CaseStatus.EDITING,
+                    CaseStatus.REVISION_REQUIRED,
+                    CaseStatus.REVIEW_APPROVED,
+                ),
                 "checklist": submit_checklist(case),
                 "can_submit": CaseStatus.SUBMITTED in allowed_transitions(user, case),
                 "open_supplements": case.supplement_requests.filter(
@@ -384,7 +408,20 @@ class CustomerNoteAddView(CustomerRequiredMixin, CaseAccessMixin, View):
 # ---------------------------------------------------------------------------
 
 
-class ContributorFormView(CustomerRequiredMixin, CaseAccessMixin, CaseEditGuardMixin, View):
+class ContributorEditGuardMixin(CaseEditGuardMixin):
+    """Hồ sơ tác giả được bổ sung đến trước khi đăng ký xuất bản."""
+
+    def check_editable(self):
+        if not can_edit_contributors(self.request.user, self.case):
+            messages.error(
+                self.request,
+                _("Hồ sơ đã đăng ký xuất bản, không sửa thông tin tác giả được nữa."),
+            )
+            return redirect("customer:case_detail", case_id=self.case.pk)
+        return None
+
+
+class ContributorFormView(CustomerRequiredMixin, CaseAccessMixin, ContributorEditGuardMixin, View):
     template_name = "customer/contributor_form.html"
 
     def get_contributor(self):
@@ -450,7 +487,9 @@ class ContributorFormView(CustomerRequiredMixin, CaseAccessMixin, CaseEditGuardM
         )
 
 
-class ContributorRemoveView(CustomerRequiredMixin, CaseAccessMixin, CaseEditGuardMixin, View):
+class ContributorRemoveView(
+    CustomerRequiredMixin, CaseAccessMixin, ContributorEditGuardMixin, View
+):
     def post(self, request, *args, **kwargs):
         contributor = get_object_or_404(self.case.contributors, pk=kwargs["contributor_id"])
         blocked = self.check_editable()

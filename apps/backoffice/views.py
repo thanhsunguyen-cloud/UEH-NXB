@@ -639,20 +639,28 @@ def _register_candidates():
     )
 
 
+def _complete_candidates():
+    """Chỉ tác phẩm đã ĐỦ hồ sơ mới được đưa vào Giấy đăng ký xuất bản."""
+    from apps.core.process import dossier_missing
+
+    ids = [c.pk for c in _register_candidates() if not dossier_missing(c)]
+    return _register_candidates().filter(pk__in=ids)
+
+
 class RegisterBatchView(EditorRequiredMixin, View):
     """Lập Giấy đăng ký xuất bản (Mẫu 5) dạng Excel, A4 ngang, cho các tác phẩm đã duyệt."""
 
     template_name = "backoffice/register_batch.html"
 
     def _context(self, form):
+        from apps.core.process import dossier_missing
         from apps.core.register_form import register_group
 
         candidates = list(_register_candidates())
         rows = []
         for case in candidates:
             warnings = []
-            if not case.print_quantity:
-                warnings.append(_("chưa có số lượng in"))
+            missing = dossier_missing(case)
             if not (
                 (case.category and case.category.register_group)
                 or (case.field and case.field.register_group)
@@ -666,6 +674,7 @@ class RegisterBatchView(EditorRequiredMixin, View):
                     "group": register_group(case),
                     "has_form5": case.documents.filter(doc_type=DocumentType.FORM_5).exists(),
                     "warnings": warnings,
+                    "missing": missing,
                     "checkbox": next(
                         (w for w in form["cases"] if str(w.data["value"]) == str(case.pk)), None
                     ),
@@ -682,7 +691,7 @@ class RegisterBatchView(EditorRequiredMixin, View):
 
         last = RegistrationBatch.objects.first()
         form = RegisterBatchForm(
-            candidates=_register_candidates(),
+            candidates=_complete_candidates(),
             initial={
                 "issued_on": timezone.localdate(),
                 "agency": last.agency if last else DEFAULT_AGENCY,
@@ -696,7 +705,7 @@ class RegisterBatchView(EditorRequiredMixin, View):
         from apps.core.register_form import build_register_workbook
         from apps.core.storage import save_generated_document
 
-        form = RegisterBatchForm(request.POST, candidates=_register_candidates())
+        form = RegisterBatchForm(request.POST, candidates=_complete_candidates())
         if not form.is_valid():
             return render(request, self.template_name, self._context(form), status=400)
         data = form.cleaned_data

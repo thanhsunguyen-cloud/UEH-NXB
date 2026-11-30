@@ -51,13 +51,13 @@
     <section class="bg-white border rounded p-3 mb-3" id="tac-gia">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h2 class="h5 fw-bold mb-0">Tác giả</h2>
-        {% if can_edit %}<a href="{% url 'customer:contributor_add' case.id %}" class="btn btn-sm btn-outline-primary">+ Thêm tác giả</a>{% endif %}
+        {% if can_edit_contributors %}<a href="{% url 'customer:contributor_add' case.id %}" class="btn btn-sm btn-outline-primary">+ Thêm tác giả</a>{% endif %}
       </div>
       <p class="small text-muted">Chỉ người đại diện có tài khoản; các tác giả khác là thông tin ghi trên sách.</p>
       {% if contributors %}
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead class="table-light"><tr><th>#</th><th>Họ tên</th><th>Vai trò</th><th class="d-none d-md-table-cell">Đơn vị</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+          <thead class="table-light"><tr><th>#</th><th>Họ tên</th><th>Vai trò</th><th class="d-none d-md-table-cell">Đơn vị</th>{% if can_edit_contributors %}<th></th>{% endif %}</tr></thead>
           <tbody>
           {% for c in contributors %}
             <tr>
@@ -65,7 +65,7 @@
               <td>{% if c.academic_title %}{{ c.academic_title }} {% endif %}{{ c.full_name }}<div class="small text-muted d-md-none">{{ c.affiliation }}</div></td>
               <td>{{ c.get_role_display }}</td>
               <td class="d-none d-md-table-cell">{{ c.affiliation }}</td>
-              {% if can_edit %}
+              {% if can_edit_contributors %}
               <td class="text-end text-nowrap">
                 <a href="{% url 'customer:contributor_edit' case.id c.id %}" class="btn btn-sm btn-link">Sửa</a>
                 <form method="post" action="{% url 'customer:contributor_remove' case.id c.id %}" class="d-inline" onsubmit="return confirm('Xóa tác giả này khỏi hồ sơ?');">
@@ -155,7 +155,8 @@
     {# 4. Điều kiện nộp hồ sơ #}
     {% if show_checklist %}
     <section class="bg-white border rounded p-3 mb-3" id="dieu-kien-nop">
-      <h2 class="h5 fw-bold">Điều kiện nộp hồ sơ</h2>
+      <h2 class="h5 fw-bold">Hồ sơ cần đủ trước khi đăng ký xuất bản</h2>
+      <p class="small text-muted mb-2">Bạn có thể nộp hồ sơ trước và bổ sung giấy tờ sau. NXB chỉ đăng ký xuất bản khi hồ sơ đã đủ.</p>
       <ul class="list-unstyled small mb-3">
         {% for item in checklist %}
           <li class="{% if item.ok %}text-success{% else %}text-danger{% endif %}">{% if item.ok %}&#10003; Đã có{% else %}&#10007; Còn thiếu{% endif %}: {{ item.label }}</li>

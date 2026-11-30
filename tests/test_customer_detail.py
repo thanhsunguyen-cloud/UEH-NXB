@@ -48,18 +48,18 @@ def _detail(client, case):
 
 
 @pytest.mark.django_db
-def test_submit_missing_conditions_lists_missing_and_keeps_status(client, customer_a):
+def test_submit_without_full_documents_is_allowed(client, customer_a):
+    """Nộp hồ sơ trước, bổ sung giấy tờ sau; chỉ khi đăng ký xuất bản mới cần đủ."""
     case = PublicationCaseFactory(owner=customer_a)
     client.force_login(customer_a)
     response = client.post(reverse("customer:case_submit", args=[case.pk]), follow=True)
-    html = response.content.decode()
     case.refresh_from_db()
-    assert case.status == CaseStatus.DRAFT
+    assert case.status == CaseStatus.SUBMITTED
+    html = response.content.decode()
+    assert "Hồ sơ cần đủ trước khi đăng ký xuất bản" in html
     assert "Còn thiếu" in html
-    assert "Bản thảo (MANUSCRIPT)" in html
-    assert "Mẫu 2 (FORM_2)" in html
-    assert "Ít nhất 01 tác giả" in html
-    assert not StatusHistory.objects.filter(case=case).exists()
+    # Vẫn bổ sung được tài liệu sau khi nộp.
+    assert "ueh-chunked-upload border" in html
 
 
 @pytest.mark.django_db
@@ -78,34 +78,32 @@ def test_submit_complete_case_goes_to_submitted(client, customer_a):
     html = response.content.decode()
     assert "Đã nộp hồ sơ" in html
     assert "Đã nộp – chờ NXB tiếp nhận" in html
-    # Sau khi nộp: không còn nút nộp, không còn ô tải lên
+    # Sau khi nộp: không còn nút nộp; vẫn bổ sung tài liệu được (trước khi đăng ký xuất bản)
     assert reverse("customer:case_submit", args=[case.pk]) not in html
-    assert "ueh-chunked-upload" not in html
 
 
 @pytest.mark.django_db
-def test_submit_linked_case_requires_form1(client, customer_a):
+def test_submit_linked_case_without_form1_is_allowed(client, customer_a):
     case = _complete_case(
         customer_a, publication_mode=PublicationMode.LINKED, partner_name="Công ty ABC"
     )
     client.force_login(customer_a)
     client.post(reverse("customer:case_submit", args=[case.pk]))
     case.refresh_from_db()
-    assert case.status == CaseStatus.DRAFT
-    DocumentFactory(case=case, doc_type=DocumentType.FORM_1)
-    client.post(reverse("customer:case_submit", args=[case.pk]))
-    case.refresh_from_db()
     assert case.status == CaseStatus.SUBMITTED
+    labels = [i["label"] for i in submit_checklist(case) if not i["ok"]]
+    assert any("Mẫu 1" in label for label in labels)
 
 
 @pytest.mark.django_db
-def test_checklist_matches_workflow(customer_a):
+def test_checklist_lists_dossier_needed_for_registration(customer_a):
+    from apps.core.process import dossier_missing
+
     case = PublicationCaseFactory(owner=customer_a, publication_mode=PublicationMode.LINKED)
     items = submit_checklist(case)
-    assert len(items) == 6
+    assert len(items) == 7
     assert not any(i["ok"] for i in items)
-    case = _complete_case(customer_a)
-    assert all(i["ok"] for i in submit_checklist(case))
+    assert dossier_missing(case)
 
 
 @pytest.mark.django_db
@@ -113,7 +111,7 @@ def test_checklist_and_submit_button_shown_in_draft(client, customer_a):
     case = PublicationCaseFactory(owner=customer_a)
     client.force_login(customer_a)
     html = _detail(client, case)
-    assert "Điều kiện nộp hồ sơ" in html
+    assert "Hồ sơ cần đủ trước khi đăng ký xuất bản" in html
     assert "Còn thiếu" in html
     assert reverse("customer:case_submit", args=[case.pk]) in html
 
@@ -151,7 +149,7 @@ def test_resubmit_from_need_supplement_resolves_open_requests(client, customer_a
 
 
 @pytest.mark.django_db
-def test_failed_resubmit_keeps_requests_open(client, customer_a, editor_none):
+def test_resubmit_with_missing_documents_still_allowed(client, customer_a, editor_none):
     case = _complete_case(customer_a)
     change_status(case, CaseStatus.SUBMITTED, actor=customer_a)
     change_status(case, CaseStatus.NEED_SUPPLEMENT, actor=editor_none, note="Thiếu")
@@ -161,8 +159,8 @@ def test_failed_resubmit_keeps_requests_open(client, customer_a, editor_none):
     client.post(reverse("customer:case_submit", args=[case.pk]))
     case.refresh_from_db()
     req.refresh_from_db()
-    assert case.status == CaseStatus.NEED_SUPPLEMENT
-    assert req.status == SupplementStatus.OPEN
+    assert case.status == CaseStatus.SUBMITTED
+    assert req.status == SupplementStatus.RESOLVED
 
 
 @pytest.mark.django_db
@@ -302,7 +300,7 @@ def test_revision_required_only_manuscript_upload(client, customer_a):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "status", [CaseStatus.SUBMITTED, CaseStatus.ACCEPTED, CaseStatus.EDITING, CaseStatus.COMPLETED]
+    "status", [CaseStatus.REGISTERED, CaseStatus.DECISION_ISSUED, CaseStatus.COMPLETED]
 )
 def test_no_upload_widget_in_locked_statuses(client, customer_a, status):
     case = PublicationCaseFactory(owner=customer_a, status=status)

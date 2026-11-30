@@ -181,6 +181,32 @@ def contributors_missing(case: PublicationCase) -> list[str]:
     return result
 
 
+def dossier_missing(case: PublicationCase) -> list[str]:
+    """Hồ sơ còn thiếu gì để được ĐĂNG KÝ XUẤT BẢN.
+
+    Trước đó (tạo, nộp, tiếp nhận, biên tập) hồ sơ được phép bổ sung dần, không bị chặn.
+    """
+    result: list[str] = []
+    if not _has_doc(case, DocumentType.MANUSCRIPT):
+        result.append("Bản thảo")
+    if not _has_doc(case, DocumentType.FORM_2):
+        result.append("Mẫu 2 – Giấy chấp thuận")
+    if not _has_doc(case, DocumentType.FORM_3):
+        result.append("Mẫu 3 – Đơn đề nghị")
+    if case.publication_mode == PublicationMode.LINKED:
+        if not _has_doc(case, DocumentType.FORM_1):
+            result.append("Mẫu 1 – Giấy ủy quyền (xuất bản liên kết)")
+        if not (case.partner_name or "").strip():
+            result.append("Tên đơn vị liên kết")
+    result.extend(f"Hồ sơ tác giả – {item}" for item in contributors_missing(case))
+    lacking = intake_missing(case)
+    if lacking:
+        result.append(f"Phiếu kiểm tra tiếp nhận bản thảo (còn {len(lacking)} mục chưa đạt)")
+    if not case.print_quantity:
+        result.append("Số lượng in")
+    return result
+
+
 def intake_checked(case: PublicationCase) -> dict[str, bool]:
     items = (case.intake_checklist or {}).get("items") or {}
     return {key: bool(items.get(key)) for key in INTAKE_KEYS}
@@ -282,8 +308,8 @@ def step_work(case: PublicationCase) -> StepWork | None:
         )
         req.append(Requirement("Phiếu kiểm tra tiếp nhận bản thảo", not intake_missing(case)))
         work.hints.append(
-            "Hồ sơ đủ và phiếu kiểm tra đạt thì bấm “Tiếp nhận” (hệ thống cấp mã NXB); "
-            "thiếu thì “Yêu cầu bổ sung”."
+            "Được tiếp nhận và bổ sung dần; hồ sơ chỉ cần đủ trước khi đăng ký xuất bản (Bước 3). "
+            "Thiếu giấy tờ thì “Yêu cầu bổ sung” hoặc ghi chú cho tác giả."
         )
     elif now == 2:
         req.append(
@@ -308,7 +334,14 @@ def step_work(case: PublicationCase) -> StepWork | None:
                 "FORM_5",
             )
         )
-        req.append(Requirement("Số lượng in", bool(case.print_quantity)))
+        missing = dossier_missing(case)
+        req.insert(
+            0,
+            Requirement(
+                "Đủ hồ sơ để đăng ký" + (f" – còn thiếu: {'; '.join(missing)}" if missing else ""),
+                not missing,
+            ),
+        )
         req.append(
             Requirement("Giấy chấp thuận của tác giả (Mẫu 2)", _has_doc(case, "FORM_2"), "FORM_2")
         )
