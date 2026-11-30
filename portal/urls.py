@@ -20,5 +20,6 @@ urlpatterns = [
     path("bao-cao/", include("apps.reports.urls")),
     path("tai-chinh/", include("apps.finance.urls")),
     path("quan-tri/", include("apps.administration.urls")),
+    path("mau-dien-san/", include("apps.eforms.urls")),
     path("", include("apps.public_site.urls")),
 ]

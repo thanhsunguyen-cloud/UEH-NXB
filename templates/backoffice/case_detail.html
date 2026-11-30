@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load eforms_tags %}
 {% block title %}Hồ sơ {{ case.display_code }}{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -30,6 +31,7 @@
   <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'overview' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button">Tổng quan</button></li>
   <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'contributors' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-contributors" type="button">Tác giả <span class="badge text-bg-light border">{{ contributors|length }}</span></button></li>
   <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'documents' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-documents" type="button">Tài liệu</button></li>
+  <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'eforms' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-eforms" type="button">Biểu mẫu</button></li>
   <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'workflow' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-workflow" type="button">Quy trình</button></li>
   <li class="nav-item"><button class="nav-link text-nowrap {% if tab == 'notes' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-notes" type="button">Ghi chú &amp; trao đổi</button></li>
 </ul>
@@ -37,6 +39,7 @@
   <div class="tab-pane fade {% if tab == 'overview' %}show active{% endif %}" id="tab-overview">{% include "backoffice/_tab_overview.html" %}</div>
   <div class="tab-pane fade {% if tab == 'contributors' %}show active{% endif %}" id="tab-contributors">{% include "backoffice/_tab_contributors.html" %}</div>
   <div class="tab-pane fade {% if tab == 'documents' %}show active{% endif %}" id="tab-documents">{% include "backoffice/_tab_documents.html" %}</div>
+  <div class="tab-pane fade {% if tab == 'eforms' %}show active{% endif %}" id="tab-eforms">{% eform_panel case %}</div>
   <div class="tab-pane fade {% if tab == 'workflow' %}show active{% endif %}" id="tab-workflow">{% include "backoffice/_tab_workflow.html" %}</div>
   <div class="tab-pane fade {% if tab == 'notes' %}show active{% endif %}" id="tab-notes">{% include "backoffice/_tab_notes.html" %}</div>
 </div>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}</title>
+  <style>
+    @page { size: A4 {% if document.landscape %}landscape{% else %}portrait{% endif %}; margin: 2cm 2cm 2cm 3cm; }
+    body { margin: 0; background: #eee; }
+    .sheet { background: #fff; max-width: {% if document.landscape %}29.7cm{% else %}21cm{% endif %}; margin: 1rem auto; padding: 2cm 2cm 2cm 3cm; box-shadow: 0 0 6px rgba(0,0,0,.2); box-sizing: border-box; }
+    .toolbar { text-align: center; padding: .75rem; font-family: system-ui, sans-serif; }
+    .toolbar button, .toolbar a { font-size: 1rem; margin: 0 .25rem; }
+    @media print { body { background: #fff; } .toolbar { display: none; } .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">In / Lưu PDF</button>
+    <a href="{{ back_url }}">Quay lại</a>
+  </div>
+  <div class="sheet">{% include "eforms/_document.html" %}</div>
+</body>
+</html>

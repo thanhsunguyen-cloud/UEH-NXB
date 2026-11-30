@@ -1,0 +1,31 @@
+<div id="eform-panel">
+  <p class="small text-muted mb-2">
+    Điền trên Portal → bấm <strong>In</strong> hoặc <strong>Tải Word</strong> → ký, đóng dấu →
+    chụp/scan bản đã ký và tải lên mục <strong>Tài liệu</strong> đúng loại mẫu.
+    Các ô như tên sách, tác giả, ISBN, số quyết định… tự lấy từ hồ sơ.
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Mẫu</th><th>Tình trạng</th><th class="text-end">Thao tác</th></tr></thead>
+      <tbody>
+        {% for it in items %}
+          <tr>
+            <td>{{ it.label }}</td>
+            <td class="small">
+              {% if it.fill %}Đã điền ({{ it.fill.updated_at|date:"d/m/Y H:i" }}{% if it.fill.updated_by %}, {{ it.fill.updated_by.full_name|default:it.fill.updated_by.email }}{% endif %}) · mẫu phiên bản {{ it.fill.version.version }}
+              {% else %}<span class="text-muted">Chưa điền</span>{% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm {% if it.can_fill %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'eforms:fill' case.pk it.code %}">{% if it.can_fill %}Điền / sửa{% else %}Xem{% endif %}</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'eforms:print' case.pk it.code %}" target="_blank" rel="noopener">In</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'eforms:word' case.pk it.code %}">Tải Word</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3" class="text-muted small">Chưa có biểu mẫu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_editor %}<p class="small mt-2 mb-0"><a href="{% url 'eforms:library' %}">Sửa nội dung mẫu khi quy định thay đổi →</a></p>{% endif %}
+</div>

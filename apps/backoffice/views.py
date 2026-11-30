@@ -81,7 +81,7 @@ def _active_forms_by_code() -> dict:
     return {t.code: t for t in FormTemplate.objects.filter(is_active=True).order_by("code", "-id")}
 
 
-TABS = ("overview", "contributors", "documents", "workflow", "notes")
+TABS = ("overview", "contributors", "documents", "eforms", "workflow", "notes")
 
 
 def _is_htmx(request) -> bool:

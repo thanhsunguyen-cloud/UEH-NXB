@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Nội dung mẫu biểu{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Nội dung mẫu biểu</h1>
+<p class="text-muted small">Khi quy định thay đổi, bấm <strong>Sửa nội dung</strong> để tạo phiên bản mới với ngày áp dụng.
+Hồ sơ đã điền giữ nguyên phiên bản cũ (có nút chuyển sang phiên bản mới); hồ sơ điền mới dùng phiên bản đang áp dụng.
+Mẫu 5 (Giấy đăng ký xuất bản) được Portal lập tự động ở mục <a href="{% url 'backoffice:register_batch' %}">Đăng ký xuất bản</a>.</p>
+<div class="table-responsive bg-white border rounded">
+  <table class="table table-sm align-middle mb-0">
+    <thead class="table-light"><tr><th>Mẫu</th><th>Đang áp dụng</th><th>Lịch sử phiên bản</th><th class="text-end">Thao tác</th></tr></thead>
+    <tbody>
+      {% for it in items %}
+        <tr>
+          <td class="fw-semibold">{{ it.label }}</td>
+          <td class="small">{% if it.current %}Phiên bản {{ it.current.version }} · từ {{ it.current.effective_from|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+          <td class="small">
+            {% for v in it.versions %}
+              <div>v{{ v.version }} ({{ v.effective_from|date:"d/m/Y" }}){% if v.created_by %} – {{ v.created_by.full_name|default:v.created_by.email }}{% endif %}: {{ v.change_note }}
+                · <a href="{% url 'eforms:version_print' v.pk %}" target="_blank" rel="noopener">xem</a>
+                · <a href="{% url 'eforms:version_print' v.pk %}?word=1">Word</a></div>
+            {% endfor %}
+          </td>
+          <td class="text-end"><a class="btn btn-sm btn-primary text-nowrap" href="{% url 'eforms:version_create' it.code %}">Sửa nội dung</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

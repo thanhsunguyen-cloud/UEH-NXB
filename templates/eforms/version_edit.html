@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Sửa nội dung {{ code_label }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small mb-2">
+    <li class="breadcrumb-item"><a href="{% url 'eforms:library' %}">Nội dung mẫu biểu</a></li>
+    <li class="breadcrumb-item active">{{ code_label }}</li>
+  </ol>
+</nav>
+<h1 class="h4 mb-1">Sửa nội dung {{ code_label }}</h1>
+<p class="small text-muted">Bắt đầu từ {% if base %}phiên bản {{ base.version }}{% else %}mẫu trống{% endif %}. Bấm <strong>Xem thử</strong> để kiểm tra, rồi <strong>Lưu thành phiên bản mới</strong>. Phiên bản cũ vẫn được giữ.</p>
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <form method="post" class="bg-white border rounded p-3" novalidate>
+      {% csrf_token %}
+      {% if base %}<input type="hidden" name="base" value="{{ base.pk }}">{% endif %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" name="preview" value="1" class="btn btn-outline-primary">Xem thử</button>
+        <button type="submit" class="btn btn-primary">Lưu thành phiên bản mới</button>
+        <a class="btn btn-outline-secondary" href="{% url 'eforms:library' %}">Hủy</a>
+      </div>
+    </form>
+  </div>
+  <div class="col-12 col-xl-5">
+    {% if preview %}
+      <div class="border rounded bg-white p-3 mb-3 shadow-sm" style="max-height: 70vh; overflow:auto">
+        <div class="small text-muted mb-2">Xem thử (chưa lưu)</div>
+        {% include "eforms/_document.html" with document=preview %}
+      </div>
+    {% endif %}
+    <div class="border rounded bg-light p-3 small">
+      <h2 class="h6">Cách soạn</h2>
+      <ul class="ps-3 mb-2">
+        <li><code>{% templatetag openvariable %}ten_o{% templatetag closevariable %}</code>: ô điền. Ô có trong danh sách bên dưới tự lấy từ hồ sơ.</li>
+        <li><code>{% templatetag openvariable %}so_phieu|Số phiếu duyệt{% templatetag closevariable %}</code>: ô điền tay, sau dấu <code>|</code> là nhãn. Thêm <code>|dai</code> để ô nhiều dòng.</li>
+        <li><code># Dòng</code>: căn giữa, in đậm · <code>## Dòng</code>: tiêu đề mục · <code>- Dòng</code>: gạch đầu dòng · <code>_Dòng_</code>: in nghiêng · <code>**chữ**</code>: in đậm.</li>
+        <li><code>[ký]</code>: chừa chỗ ký. Bảng: các dòng <code>| ô 1 | ô 2 |</code> liền nhau (dòng đầu là tiêu đề), <code>&lt;br&gt;</code> để xuống dòng trong ô.</li>
+        <li>Phần ký tên: cột ngăn bằng dòng <code>---</code>, hàng ngăn bằng dòng <code>===</code>.</li>
+        <li>Không đặt ô cho số CCCD/CMND: để dòng chấm “……” cho người ký ghi tay.</li>
+      </ul>
+      <h2 class="h6">Ô tự lấy từ hồ sơ</h2>
+      <div style="columns: 2; column-gap: 1rem">
+        {% for key, label in auto_fields %}<div><code>{{ key }}</code> – {{ label }}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
