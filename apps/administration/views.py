@@ -279,6 +279,7 @@ class FormTemplateCreateView(AdminRequiredMixin, FormView):
                 effective_from=data["effective_from"],
                 uploaded_file=data["file"],
                 activate=data["activate"],
+                audience=data.get("audience") or "PUBLIC",
                 request=self.request,
             )
         except ValidationError as exc:

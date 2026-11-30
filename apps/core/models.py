@@ -139,6 +139,11 @@ class PublicationMode(models.TextChoices):
     LINKED = "LINKED", _("Liên kết")
 
 
+class IntakeChannel(models.TextChoices):
+    ONLINE = "ONLINE", _("Tác giả đăng ký qua Portal")
+    DIRECT = "DIRECT", _("Tiếp nhận trực tiếp (BTV nhập)")
+
+
 class PublicationCase(TimeStampedModel):
     """Hồ sơ xuất bản (1 hồ sơ tương ứng 1 đầu sách)."""
 
@@ -221,6 +226,14 @@ class PublicationCase(TimeStampedModel):
     contract_number = models.CharField(_("Số hợp đồng liên kết"), max_length=100, blank=True)
     contract_date = models.DateField(_("Ngày hợp đồng liên kết"), null=True, blank=True)
     deposit_date = models.DateField(_("Ngày nộp lưu chiểu"), null=True, blank=True)
+    intake_channel = models.CharField(
+        _("Kênh tiếp nhận"),
+        max_length=10,
+        choices=IntakeChannel.choices,
+        default=IntakeChannel.ONLINE,
+    )
+    # Phiếu kiểm tra tiếp nhận (Bước 1): {"items": {mã: true}, "by": id, "at": ISO}
+    intake_checklist = models.JSONField(_("Phiếu kiểm tra tiếp nhận"), default=dict, blank=True)
 
     # Cờ nội bộ chỉ được bật bởi apps.core.workflow.change_status()
     _allow_status_mutation: bool = False
@@ -320,14 +333,19 @@ class Contributor(TimeStampedModel):
 
 class DocumentType(models.TextChoices):
     MANUSCRIPT = "MANUSCRIPT", _("Bản thảo")
-    FORM_1 = "FORM_1", _("Mẫu 1")
-    FORM_2 = "FORM_2", _("Mẫu 2")
-    FORM_3 = "FORM_3", _("Mẫu 3")
+    FORM_1 = "FORM_1", _("Mẫu 1 (Giấy ủy quyền)")
+    FORM_2 = "FORM_2", _("Mẫu 2 (Giấy chấp thuận)")
+    FORM_3 = "FORM_3", _("Mẫu 3 (Đơn đề nghị)")
     FORM_4 = "FORM_4", _("Mẫu 4 (Phiếu duyệt bản thảo)")
-    FORM_5 = "FORM_5", _("Mẫu 5")
-    FORM_6 = "FORM_6", _("Mẫu 6")
-    FORM_7 = "FORM_7", _("Mẫu 7 (Hợp đồng liên kết)")
-    FORM_9 = "FORM_9", _("Mẫu 9 (Nộp lưu chiểu)")
+    FORM_5 = "FORM_5", _("Mẫu 5 (Đăng ký xuất bản)")
+    FORM_6 = "FORM_6", _("Mẫu 6 (Quyết định xuất bản)")
+    FORM_7 = "FORM_7", _("Mẫu 7 (Hợp đồng liên kết xuất bản)")
+    FORM_8 = "FORM_8", _("Mẫu 8 (Hợp đồng liên kết xuất bản – in)")
+    FORM_9 = "FORM_9", _("Mẫu 9 (Tờ khai nộp lưu chiểu)")
+    APPROVAL_DECISION = "APPROVAL_DECISION", _("Quyết định phê duyệt và ban hành")
+    ACCEPTANCE_MINUTES = "ACCEPTANCE_MINUTES", _("Biên bản nghiệm thu")
+    REPRINT_NOTE = "REPRINT_NOTE", _("Xác nhận tái bản / bản ghi phần sửa đổi")
+    APPRAISAL_CONCLUSION = "APPRAISAL_CONCLUSION", _("Văn bản kết luận thẩm định nội dung")
     REGISTRATION_PROOF = "REGISTRATION_PROOF", _("Minh chứng đăng ký xuất bản")
     DEPOSIT_PROOF = "DEPOSIT_PROOF", _("Minh chứng nộp lưu chiểu")
     OTHER = "OTHER", _("Tài liệu khác")
@@ -575,8 +593,13 @@ class StatusHistory(TimeStampedModel):
 # ---------------------------------------------------------------------------
 
 
+class FormAudience(models.TextChoices):
+    PUBLIC = "PUBLIC", _("Công khai (khách hàng tải được)")
+    INTERNAL = "INTERNAL", _("Nội bộ (chỉ biên tập viên)")
+
+
 class FormTemplate(TimeStampedModel):
-    """Biểu mẫu trống cho khách hàng tải về; nhiều phiên bản theo code."""
+    """Biểu mẫu trống; nhiều phiên bản theo code. Công khai cho khách hoặc nội bộ cho BTV."""
 
     code = models.CharField(_("Mã biểu mẫu"), max_length=30, db_index=True)
     name = models.CharField(_("Tên biểu mẫu"), max_length=255)
@@ -586,6 +609,12 @@ class FormTemplate(TimeStampedModel):
     storage_backend = models.CharField(_("Kho lưu trữ"), max_length=20, default="local")
     storage_ref = models.CharField(_("Đường dẫn / Mã lưu trữ"), max_length=255)
     original_filename = models.CharField(_("Tên tệp gốc"), max_length=255)
+    audience = models.CharField(
+        _("Đối tượng sử dụng"),
+        max_length=10,
+        choices=FormAudience.choices,
+        default=FormAudience.PUBLIC,
+    )
 
     class Meta:
         verbose_name = _("Biểu mẫu tải về")

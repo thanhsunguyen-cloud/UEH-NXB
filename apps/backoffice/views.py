@@ -22,6 +22,8 @@ from apps.core.mixins import CaseAccessMixin, EditorRequiredMixin
 from apps.core.models import (
     CaseStatus,
     DocumentType,
+    FormTemplate,
+    IntakeChannel,
     SupplementRequest,
     SupplementStatus,
 )
@@ -31,6 +33,7 @@ from apps.core.permissions import (
     can_view_note,
     cases_visible_to,
 )
+from apps.core.process import INTAKE_KEYS, step_tracker, step_work
 from apps.core.workflow import (
     WorkflowError,
     change_case_owner,
@@ -46,11 +49,21 @@ from .forms import (
     CaseNoteForm,
     ChangeOwnerForm,
     ContributorForm,
+    DirectIntakeForm,
+    IntakeChecklistForm,
     ManuscriptReviewForm,
     TransitionForm,
 )
 
 PAGE_SIZE = 25
+INTAKE_EDITABLE_STATUSES = (CaseStatus.DRAFT, CaseStatus.SUBMITTED, CaseStatus.NEED_SUPPLEMENT)
+
+
+def _active_forms_by_code() -> dict:
+    """Biểu mẫu đang áp dụng (công khai và nội bộ) theo mã, để BTV tải đúng mẫu ở từng bước."""
+    return {t.code: t for t in FormTemplate.objects.filter(is_active=True).order_by("code", "-id")}
+
+
 TABS = ("overview", "contributors", "documents", "workflow", "notes")
 
 
@@ -165,6 +178,13 @@ class CaseViewBase(EditorRequiredMixin, CaseAccessMixin, View):
             "review_form": forms.get("review_form") or ManuscriptReviewForm(case=case),
             "transition_errors": forms.get("transition_errors") or {},
             "note_form": forms.get("note_form") or CaseNoteForm(),
+            # Quy trình cấp phép 6 bước
+            "steps": step_tracker(case),
+            "step_work": step_work(case),
+            "internal_forms": _active_forms_by_code(),
+            "intake_form": forms.get("intake_form") or IntakeChecklistForm(case=case),
+            "intake_editable": case.status in INTAKE_EDITABLE_STATUSES,
+            "intake_info": case.intake_checklist or {},
         }
         return ctx
 
@@ -397,7 +417,23 @@ class CaseTransitionView(CaseViewBase):
                         data={"message": note},
                         request=request,
                     )
+                was_supplement = case.status == CaseStatus.NEED_SUPPLEMENT
                 change_status(case, to_status, actor=request.user, note=note, request=request)
+                if was_supplement and to_status == CaseStatus.SUBMITTED:
+                    # BTV nộp lại thay khách (khách gửi bổ sung qua email/giấy).
+                    resolved = case.supplement_requests.filter(status=SupplementStatus.OPEN).update(
+                        status=SupplementStatus.RESOLVED, resolved_at=timezone.now()
+                    )
+                    if resolved:
+                        log_event(
+                            actor=request.user,
+                            action="case.supplement_resolved",
+                            object_type="PublicationCase",
+                            object_id=str(case.pk),
+                            case=case,
+                            data={"count": resolved, "on_behalf": True},
+                            request=request,
+                        )
         except WorkflowError as exc:
             messages.error(request, str(exc))
             return self.redirect_tab("workflow")
@@ -500,3 +536,85 @@ class SupplementResolveView(CaseViewBase):
             )
         messages.success(request, _("Đã đánh dấu yêu cầu bổ sung là đã bổ sung."))
         return self.redirect_tab("notes")
+
+
+# ---------------------------------------------------------------------------
+# Quy trình cấp phép – Bước 1
+# ---------------------------------------------------------------------------
+
+
+class DirectIntakeCreateView(EditorRequiredMixin, View):
+    """Tiếp nhận hồ sơ trực tiếp (giấy, email…): BTV tạo hồ sơ thay tác giả."""
+
+    template_name = "backoffice/intake_create.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": DirectIntakeForm()})
+
+    def post(self, request):
+        form = DirectIntakeForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form}, status=400)
+        data = form.cleaned_data
+        with transaction.atomic():
+            owner, created = services.get_or_create_representative(
+                email=data["rep_email"],
+                full_name=data["rep_full_name"],
+                phone=data["rep_phone"],
+                organization=data["rep_organization"],
+            )
+            case = form.save(commit=False)
+            case.owner = owner
+            case.primary_editor = request.user
+            case.intake_channel = IntakeChannel.DIRECT
+            case.save()
+            log_event(
+                actor=request.user,
+                action="case.create_direct",
+                object_type="PublicationCase",
+                object_id=str(case.pk),
+                case=case,
+                data={"owner": owner.email, "owner_created": created},
+                request=request,
+            )
+        if created:
+            services.send_representative_welcome(request, owner, case)
+        messages.success(
+            request,
+            _(
+                "Đã tạo hồ sơ %(code)s. Tiếp theo: thêm tác giả, tải bản thảo và giấy tờ, "
+                "đánh phiếu kiểm tra rồi bấm \u201cNộp hồ sơ\u201d và \u201cTiếp nhận\u201d."
+            )
+            % {"code": case.display_code},
+        )
+        return redirect(reverse("backoffice:case_detail", args=[case.pk]))
+
+
+class IntakeChecklistView(CaseViewBase):
+    """Lưu phiếu kiểm tra tiếp nhận bản thảo (chỉ trước khi tiếp nhận)."""
+
+    def post(self, request, case_id):
+        if self.case.status not in INTAKE_EDITABLE_STATUSES:
+            messages.error(request, _("Hồ sơ đã tiếp nhận, không sửa phiếu kiểm tra được nữa."))
+            return self.redirect_tab("workflow")
+        form = IntakeChecklistForm(request.POST, case=self.case)
+        form.is_valid()
+        items = {key: bool(form.cleaned_data.get(key)) for key in INTAKE_KEYS}
+        before = (self.case.intake_checklist or {}).get("items") or {}
+        self.case.intake_checklist = {
+            "items": items,
+            "by": request.user.full_name or request.user.email,
+            "at": timezone.now().isoformat(),
+        }
+        self.case.save(update_fields=["intake_checklist", "updated_at"])
+        log_event(
+            actor=request.user,
+            action="case.intake_check",
+            object_type="PublicationCase",
+            object_id=str(self.case.pk),
+            case=self.case,
+            data={"before": before, "after": items},
+            request=request,
+        )
+        messages.success(request, _("Đã lưu phiếu kiểm tra tiếp nhận bản thảo."))
+        return self.redirect_tab("workflow")

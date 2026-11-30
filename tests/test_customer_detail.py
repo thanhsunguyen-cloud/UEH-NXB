@@ -24,6 +24,7 @@ from tests.factories import (
     DocumentFactory,
     FeeTypeFactory,
     PublicationCaseFactory,
+    complete_intake,
 )
 
 UPLOAD_MARK = 'data-doc-type="{}"'
@@ -229,6 +230,7 @@ def test_detail_hides_internal_notes_form4_and_finance(client, customer_a, edito
 def test_timeline_hides_internal_status_notes(client, customer_a, editor_none):
     case = _complete_case(customer_a)
     change_status(case, CaseStatus.SUBMITTED, actor=customer_a, note="nop")
+    complete_intake(case)
     change_status(case, CaseStatus.ACCEPTED, actor=editor_none, note="NOI-BO-TIEP-NHAN")
     client.force_login(customer_a)
     html = _detail(client, case)
@@ -262,8 +264,13 @@ def test_upload_widgets_in_draft_self(client, customer_a):
     for doc_type in ("MANUSCRIPT", "FORM_2", "FORM_3", "OTHER"):
         assert UPLOAD_MARK.format(doc_type) in html
     assert UPLOAD_MARK.format("FORM_1") not in html
-    assert "Mẫu 1" not in html
+    assert "Mẫu 1 (Giấy ủy quyền)</div>" not in html
     assert UPLOAD_MARK.format("FORM_4") not in html
+    # Sách mới (không tái bản): có ô QĐ phê duyệt, biên bản nghiệm thu; không có ô tái bản.
+    assert UPLOAD_MARK.format("APPROVAL_DECISION") in html
+    assert UPLOAD_MARK.format("ACCEPTANCE_MINUTES") in html
+    assert UPLOAD_MARK.format("REPRINT_NOTE") not in html
+    assert 'id="yeu-cau-ban-thao"' in html
 
 
 @pytest.mark.django_db

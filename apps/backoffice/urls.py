@@ -9,6 +9,12 @@ app_name = "backoffice"
 urlpatterns = [
     path("", views.BackofficeHomeView.as_view(), name="home"),
     path("can-xu-ly/", views.BackofficeQueueView.as_view(), name="queue"),
+    path("tiep-nhan/", views.DirectIntakeCreateView.as_view(), name="intake_create"),
+    path(
+        "ho-so/<uuid:case_id>/phieu-kiem-tra/",
+        views.IntakeChecklistView.as_view(),
+        name="intake_checklist",
+    ),
     path("ho-so/<uuid:case_id>/", views.BackofficeCaseDetailView.as_view(), name="case_detail"),
     path("ho-so/<uuid:case_id>/cap-nhat/", views.CaseUpdateView.as_view(), name="case_update"),
     path(

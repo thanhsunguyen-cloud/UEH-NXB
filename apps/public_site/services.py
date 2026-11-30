@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.models import FormTemplate
+from apps.core.models import FormAudience, FormTemplate
 from apps.core.storage import StoredFile, get_storage
 
 COVER_CATEGORY = "public_media"
@@ -88,7 +88,9 @@ def unique_news_slug(title: str, model, exclude_pk: int | None = None) -> str:
 def active_form_templates() -> list[FormTemplate]:
     """Mỗi `code` một bản: bản đang áp dụng có ngày hiệu lực mới nhất."""
     latest: dict[str, FormTemplate] = {}
-    qs = FormTemplate.objects.filter(is_active=True).order_by("code", "-effective_from", "-id")
+    qs = FormTemplate.objects.filter(is_active=True, audience=FormAudience.PUBLIC).order_by(
+        "code", "-effective_from", "-id"
+    )
     for template in qs:
         latest.setdefault(template.code, template)
     return list(latest.values())

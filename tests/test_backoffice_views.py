@@ -31,6 +31,7 @@ from tests.factories import (
     EditorFactory,
     PublicationCaseFactory,
     UserFactory,
+    complete_intake,
 )
 
 VALID_ISBN = "9786043000009"  # số kiểm tra hợp lệ
@@ -365,6 +366,7 @@ def test_detail_renders_all_tabs(editor_client, editor):
 @pytest.mark.django_db
 def test_accept_issues_nxb_code_then_isbn_shown(editor_client):
     case = make_case()
+    complete_intake(case)
     response = editor_client.post(
         reverse("backoffice:case_transition", args=[case.pk]),
         {"to_status": CaseStatus.ACCEPTED, "note": ""},

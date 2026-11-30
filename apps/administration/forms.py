@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import FinanceAccess, UserRole
 from apps.administration import services
-from apps.core.models import Category
+from apps.core.models import Category, FormAudience
 
 STAFF_ROLE_CHOICES = [
     (UserRole.EDITOR, UserRole.EDITOR.label),
@@ -136,6 +136,16 @@ class FormTemplateCreateForm(BootstrapMixin, forms.Form):
         help_text=_("Ví dụ MAU_2, BIZ_F4_01; hoặc mã khác gồm A–Z, 0–9, _ (3–30 ký tự)."),
     )
     name = forms.CharField(label=_("Tên biểu mẫu"), max_length=255)
+    audience = forms.ChoiceField(
+        label=_("Đối tượng sử dụng"),
+        choices=FormAudience.choices,
+        initial=FormAudience.PUBLIC,
+        required=False,
+        help_text=_(
+            "Công khai: khách hàng tải ở trang Biểu mẫu (Mẫu 1–3). "
+            "Nội bộ: chỉ biên tập viên tải khi làm từng bước (Mẫu 4–9)."
+        ),
+    )
     version = forms.CharField(label=_("Phiên bản"), max_length=30)
     effective_from = forms.DateField(
         label=_("Ngày hiệu lực"), widget=forms.DateInput(attrs={"type": "date"})

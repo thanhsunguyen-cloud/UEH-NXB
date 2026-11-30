@@ -8,6 +8,12 @@
       {% if form.non_field_errors %}
         <div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>
       {% endif %}
+      {% if manuscript_guide %}
+        <div class="alert alert-light border small" id="yeu-cau-ban-thao">
+          <div class="fw-semibold mb-1">Chuẩn bị hồ sơ xuất bản</div>
+          <ul class="mb-0">{% for g in manuscript_guide %}<li>{{ g }}</li>{% endfor %}</ul>
+        </div>
+      {% endif %}
       <form method="post" novalidate>
         {% csrf_token %}
         {% include "customer/_field.html" with field=form.title %}

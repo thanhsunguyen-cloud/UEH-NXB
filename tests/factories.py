@@ -114,3 +114,12 @@ class DocumentFactory(factory.django.DjangoModelFactory):
     storage_ref = factory.Sequence(lambda n: f"cases/sample/v1_doc_{n}.pdf")
     uploaded_by = factory.LazyAttribute(lambda obj: obj.case.owner)
     uploaded_at = factory.LazyFunction(timezone.now)
+
+
+def complete_intake(case, user=None):
+    """Đánh dấu đạt toàn bộ phiếu kiểm tra tiếp nhận (Bước 1) để BTV bấm Tiếp nhận được."""
+    from apps.core.process import INTAKE_KEYS
+
+    case.intake_checklist = {"items": {key: True for key in INTAKE_KEYS}}
+    case.save(update_fields=["intake_checklist", "updated_at"])
+    return case

@@ -291,6 +291,7 @@ def _log_template(actor, action: str, template: FormTemplate, request, **extra) 
         "version": template.version,
         "name": template.name,
         "is_active": template.is_active,
+        "audience": template.audience,
         **extra,
     }
     log_event(
@@ -312,6 +313,7 @@ def create_form_template(
     effective_from,
     uploaded_file,
     activate: bool = True,
+    audience: str = "PUBLIC",
     request=None,
 ) -> FormTemplate:
     """Lưu file vào thư viện (CR-001 `save_library_file`) và tạo FormTemplate mới."""
@@ -340,6 +342,7 @@ def create_form_template(
             storage_backend=getattr(settings, "FILE_STORAGE_BACKEND", "local"),
             storage_ref=stored.storage_ref,
             original_filename=Path(filename).name,
+            audience=audience or "PUBLIC",
         )
         _log_template(
             actor,

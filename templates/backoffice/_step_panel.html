@@ -1,0 +1,28 @@
+{% if step_work %}
+<div class="card mb-3 border-primary-subtle" id="step-panel">
+  <div class="card-header bg-primary-subtle fw-semibold">
+    Việc cần làm – Bước {{ step_work.number }}: {{ step_work.title }}
+  </div>
+  <div class="card-body py-2">
+    <ul class="list-unstyled mb-2">
+      {% for r in step_work.requirements %}
+        <li class="d-flex flex-wrap align-items-center gap-2 py-1 border-bottom">
+          <span class="{% if r.done %}text-success{% elif r.optional %}text-muted{% else %}text-danger{% endif %}">{% if r.done %}✓{% else %}○{% endif %}</span>
+          <span>{{ r.label }}{% if r.optional and not r.done %} <span class="text-muted small">(nếu có)</span>{% endif %}</span>
+          {% if r.form_code %}
+            {% for code, tpl in internal_forms.items %}{% if code == r.form_code %}
+              <a class="small" href="{% url 'public_site:form_download' tpl.pk %}">Tải {{ tpl.name }}</a>
+            {% endif %}{% endfor %}
+          {% endif %}
+          {% if r.doc_type and not r.done %}
+            <a class="small" href="?tab=documents">Tải lên</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% for h in step_work.hints %}<div class="small text-muted">{{ h }}</div>{% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="alert alert-success py-2 small" id="step-panel">Hồ sơ đã hoàn thành quy trình cấp phép (đã nộp lưu chiểu).</div>
+{% endif %}

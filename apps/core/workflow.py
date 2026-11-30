@@ -76,6 +76,16 @@ def _check_need_supplement(case: PublicationCase, note: str) -> list[str]:
     return []
 
 
+def _check_accepted(case: PublicationCase, note: str) -> list[str]:
+    """Bước 1: BTV đã đánh dấu đạt các mục bắt buộc của phiếu kiểm tra tiếp nhận bản thảo."""
+    from apps.core.process import intake_missing
+
+    missing = intake_missing(case)
+    if missing:
+        return [f"Phiếu kiểm tra tiếp nhận bản thảo chưa đạt (còn {len(missing)} mục bắt buộc)"]
+    return []
+
+
 def _check_none(case: PublicationCase, note: str) -> list[str]:
     return []
 
@@ -139,16 +149,17 @@ def _check_decision_issued(case: PublicationCase, note: str) -> list[str]:
         missing.append("Ngày quyết định xuất bản (decision_date)")
     if not _has_doc(case, DocumentType.FORM_6):
         missing.append("Mẫu 6 (FORM_6)")
-    if case.publication_mode == PublicationMode.LINKED:
-        if not _has_doc(case, DocumentType.FORM_7):
-            missing.append("Mẫu 7 — Hợp đồng liên kết (FORM_7)")
-        if not (case.contract_number or "").strip():
-            missing.append("Số hợp đồng liên kết (contract_number)")
     return missing
 
 
 def _check_deposited(case: PublicationCase, note: str) -> list[str]:
     missing: list[str] = []
+    # Bước 5 (ký hợp đồng) làm sau quyết định xuất bản, trước khi nộp lưu chiểu.
+    if case.publication_mode == PublicationMode.LINKED:
+        if not (_has_doc(case, DocumentType.FORM_7) or _has_doc(case, DocumentType.FORM_8)):
+            missing.append("Mẫu 7 hoặc Mẫu 8 — Hợp đồng liên kết xuất bản (FORM_7/FORM_8)")
+        if not (case.contract_number or "").strip():
+            missing.append("Số hợp đồng liên kết (contract_number)")
     if not _has_doc(case, DocumentType.FORM_9):
         missing.append("Mẫu 9 — Nộp lưu chiểu (FORM_9)")
     if not case.deposit_date:
@@ -165,7 +176,7 @@ TRANSITION_RULES: tuple[TransitionRule, ...] = (
     TransitionRule(
         CaseStatus.NEED_SUPPLEMENT, CaseStatus.SUBMITTED, UserRole.CUSTOMER, _check_submit
     ),
-    TransitionRule(CaseStatus.SUBMITTED, CaseStatus.ACCEPTED, UserRole.EDITOR, _check_none),
+    TransitionRule(CaseStatus.SUBMITTED, CaseStatus.ACCEPTED, UserRole.EDITOR, _check_accepted),
     TransitionRule(
         CaseStatus.ACCEPTED, CaseStatus.EDITING, UserRole.EDITOR, _check_editing_from_accepted
     ),

@@ -22,7 +22,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 
 from apps.core.audit import log_event
 from apps.core.mixins import EditorRequiredMixin
-from apps.core.models import FormTemplate
+from apps.core.models import FormAudience, FormTemplate
 from apps.core.storage import ALLOWED_EXTENSIONS, get_storage
 from apps.public_site.forms import FeaturedBookForm, NewsPostForm
 from apps.public_site.models import FeaturedBook, NewsPost
@@ -133,6 +133,10 @@ class FormDownloadView(View):
 
     def get(self, request, pk: int):
         template = get_object_or_404(FormTemplate, pk=pk, is_active=True)
+        if template.audience == FormAudience.INTERNAL and not (
+            request.user.is_authenticated and request.user.role == "EDITOR"
+        ):
+            raise Http404("Biểu mẫu nội bộ.")
         storage = get_storage()
         if not template.storage_ref or not storage.exists(template.storage_ref):
             raise Http404("Tệp biểu mẫu không tồn tại.")

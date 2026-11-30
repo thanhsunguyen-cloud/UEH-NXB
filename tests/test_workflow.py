@@ -19,7 +19,12 @@ from apps.core.workflow import (
     change_status,
     record_manuscript_review,
 )
-from tests.factories import ContributorFactory, DocumentFactory, PublicationCaseFactory
+from tests.factories import (
+    ContributorFactory,
+    DocumentFactory,
+    PublicationCaseFactory,
+    complete_intake,
+)
 
 
 def _prepare_submittable(case, linked: bool = False):
@@ -65,6 +70,7 @@ def _setup_row(row_id: str, customer, editor):
 
     if row_id == "4_SUBMITTED_to_ACCEPTED":
         case = PublicationCaseFactory(owner=customer, status=CaseStatus.SUBMITTED)
+        complete_intake(case)
 
         def verify():
             assert case.nxb_code and case.nxb_code.startswith("NXB-")
@@ -281,7 +287,7 @@ def test_direct_status_assignment_is_blocked(customer_a):
 def test_invalid_transition_and_wrong_actor_are_rejected(customer_a, editor_none):
     case = PublicationCaseFactory(owner=customer_a, status=CaseStatus.DRAFT)
     assert allowed_transitions(customer_a, case) == [CaseStatus.SUBMITTED]
-    assert allowed_transitions(editor_none, case) == []
+    assert allowed_transitions(editor_none, case) == [CaseStatus.SUBMITTED]  # BTV nộp thay
 
     with pytest.raises(WorkflowError):
         change_status(case, CaseStatus.COMPLETED, editor_none)
