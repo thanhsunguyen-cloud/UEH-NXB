@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load customer_tags %}
+{% load customer_tags eforms_tags %}
 {% block title %}{{ page_title }}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -92,6 +92,12 @@
       {% include "partials/chunked_upload.html" with case=case doc_type="MANUSCRIPT" form_code="" label="Tải lên bản thảo đã chỉnh sửa" %}
     </section>
     {% endif %}
+
+    {# Biểu mẫu điền sẵn #}
+    <section class="bg-white border rounded p-3 mb-3" id="bieu-mau">
+      <h2 class="h5 fw-bold">Biểu mẫu điền sẵn</h2>
+      {% eform_panel case %}
+    </section>
 
     {# 3. Tài liệu #}
     <section class="bg-white border rounded p-3 mb-3" id="tai-lieu">

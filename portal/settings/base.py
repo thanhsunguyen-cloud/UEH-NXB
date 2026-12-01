@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.public_site.apps.PublicSiteConfig",
     "apps.administration.apps.AdministrationConfig",
     "apps.notifications.apps.NotificationsConfig",
+    "apps.eforms.apps.EformsConfig",
 ]
 
 SITE_ID = 1

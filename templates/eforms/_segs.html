@@ -1,0 +1,1 @@
+{% for s in segs %}{% if s.bold %}<strong>{% endif %}{% if s.kind == "value" %}<span class="ef-v">{{ s.text|linebreaksbr }}</span>{% elif s.kind == "blank" %}<span class="ef-b">{{ s.text }}</span>{% else %}{{ s.text }}{% endif %}{% if s.bold %}</strong>{% endif %}{% endfor %}

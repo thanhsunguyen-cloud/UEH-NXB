@@ -82,3 +82,24 @@ Một tài khoản Quản trị viên (ví dụ `nxbkt@ueh.edu.vn`) có thể l�
    và mục **Quản trị** (Người dùng, Danh mục, Biểu mẫu, Nhật ký hệ thống).
 
 Bỏ đánh dấu thì tài khoản chỉ còn quyền quản trị như cũ. Mọi thay đổi đều được ghi vào Nhật ký hệ thống.
+
+## Biểu mẫu điền sẵn (Mẫu 1–4, 6–9)
+
+**Điền mẫu cho một hồ sơ**
+
+1. Mở hồ sơ → tab **Biểu mẫu** (tác giả: mục **Biểu mẫu điền sẵn** trong trang hồ sơ, chỉ Mẫu 1–3).
+2. Bấm **Điền / sửa**. Ô có ghi “Tự lấy từ hồ sơ” đã điền sẵn (tên sách, tác giả, ISBN, số quyết định…);
+   chỉ gõ các ô còn trống. Bên phải là bản xem trước.
+3. Bấm **Lưu và in** (hoặc **Lưu và tải Word**) → in khổ A4 → ký, đóng dấu.
+4. Chụp/scan bản đã ký, tải lên tab **Tài liệu** đúng loại mẫu.
+
+Số CCCD/CMND không nhập trên Portal; người ký ghi tay trên bản in.
+
+**Sửa nội dung mẫu khi quy định thay đổi**
+
+1. Menu **Mẫu biểu** → chọn mẫu → **Sửa nội dung**.
+2. Sửa chữ (căn cứ pháp lý, điều khoản…), chọn **Ngày áp dụng**, ghi **Lý do / căn cứ sửa đổi**.
+3. Bấm **Xem thử** để kiểm tra, rồi **Lưu thành phiên bản mới**.
+
+Phiên bản cũ vẫn được giữ. Hồ sơ đã điền giữ phiên bản cũ và hiện nút **Dùng phiên bản mới**; hồ sơ điền mới
+dùng phiên bản đang áp dụng. Cách viết ô điền và định dạng có hướng dẫn ngay trên trang sửa.

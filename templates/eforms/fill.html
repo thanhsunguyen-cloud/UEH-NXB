@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ code_label }} — {{ case.display_code }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small mb-2">
+    <li class="breadcrumb-item"><a href="{{ back_url }}">Hồ sơ {{ case.display_code }}</a></li>
+    <li class="breadcrumb-item active">{{ code_label }}</li>
+  </ol>
+</nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+  <div>
+    <h1 class="h4 mb-1">{{ code_label }}</h1>
+    <div class="small text-muted">{{ case.title }} · Mẫu phiên bản {{ version.version }}, áp dụng từ {{ version.effective_from|date:"d/m/Y" }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'eforms:print' case.pk code %}" target="_blank" rel="noopener">In</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'eforms:word' case.pk code %}">Tải Word</a>
+  </div>
+</div>
+
+{% if newer_version %}
+  <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>Mẫu đã có <strong>phiên bản {{ newer_version.version }}</strong> (áp dụng từ {{ newer_version.effective_from|date:"d/m/Y" }}): {{ newer_version.change_note }}</div>
+    {% if can_fill %}
+      <form method="post" action="{% url 'eforms:upgrade' case.pk code %}">{% csrf_token %}
+        <button class="btn btn-sm btn-warning" type="submit">Dùng phiên bản mới</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <form method="post" class="bg-white border rounded p-3" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% if can_fill %}
+        <p class="small text-muted">Ô có ghi “Tự lấy từ hồ sơ” đã điền sẵn; chỉ sửa khi cần. Số CCCD/CMND không nhập ở đây — người ký ghi tay trên bản in.</p>
+      {% else %}
+        <p class="small text-muted">Bạn chỉ xem được biểu mẫu này ở giai đoạn hiện tại của hồ sơ.</p>
+      {% endif %}
+      {% for field in form %}
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      {% if can_fill %}
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top mt-3 position-sticky bottom-0 bg-white pb-1">
+          <button type="submit" class="btn btn-primary">Lưu</button>
+          <button type="submit" name="print" value="1" class="btn btn-outline-primary">Lưu và in</button>
+          <button type="submit" name="word" value="1" class="btn btn-outline-primary">Lưu và tải Word</button>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+  <div class="col-12 col-lg-7">
+    <div class="border rounded bg-white p-4 shadow-sm position-sticky" style="top:1rem; max-height: 90vh; overflow:auto">
+      <div class="small text-muted mb-2">Xem trước (chữ nền xanh là thông tin đã điền; dòng chấm là chỗ còn trống)</div>
+      {% include "eforms/_document.html" %}
+    </div>
+  </div>
+</div>
+<p class="small text-muted mt-3">Sau khi in, ký và đóng dấu: tải bản đã ký lên mục <strong>Tài liệu</strong> của hồ sơ với loại “{{ code_label }}”.</p>
+{% endblock %}
