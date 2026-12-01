@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load static %}
 {% comment %}
   Khung chung cho trang công khai M6: header thương hiệu, menu công khai, footer liên hệ.
   Thẻ meta description nằm trong block meta của base.html (CR-002).
@@ -8,8 +7,6 @@
 {% block meta %}<meta name="description" content="{{ meta_description }}">{% endblock %}
 {% block content %}
 <style>
-  .pub-brand { background:#fff; border-bottom:3px solid #0070BA; }
-  .pub-logo { display:block; width:100%; max-width:620px; height:auto; }
   .pub-nav .nav-link { color:#005F69; }
   .pub-nav .nav-link.active { font-weight:600; border-bottom:2px solid #005F69; }
   .pub-cover { width:100%; aspect-ratio:3/4; object-fit:cover; background:#e9ecef; }
@@ -17,12 +14,6 @@
   .pub-text { white-space:normal; overflow-wrap:anywhere; }
 </style>
 <div class="mx-auto" style="max-width:1140px;">
-  <div class="pub-brand rounded p-3 mb-3">
-    <a href="{% url 'public_site:home' %}" class="text-decoration-none">
-      <img class="pub-logo" src="{% static 'img/logo-nxb.png' %}" width="1400" height="192"
-           alt="Logo Nhà xuất bản Kinh tế thành phố Hồ Chí Minh – UEH Publishing House">
-    </a>
-  </div>
   {% with current=request.resolver_match.url_name %}
   <nav class="pub-nav mb-4" aria-label="Menu trang công khai">
     <ul class="nav flex-wrap">
