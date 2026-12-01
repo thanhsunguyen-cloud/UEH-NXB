@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY . .
 
 RUN mkdir -p /app/media /app/staticfiles \
-    && DJANGO_SETTINGS_MODULE=portal.settings.dev \
+    && DJANGO_SETTINGS_MODULE=portal.settings.build \
        DJANGO_SECRET_KEY=build-only-placeholder \
        python manage.py collectstatic --noinput
 
