@@ -7,7 +7,6 @@
 {% block meta %}<meta name="description" content="{{ meta_description }}">{% endblock %}
 {% block content %}
 <style>
-  .pub-brand { background:#f2f8f9; border-left:4px solid #005F69; }
   .pub-nav .nav-link { color:#005F69; }
   .pub-nav .nav-link.active { font-weight:600; border-bottom:2px solid #005F69; }
   .pub-cover { width:100%; aspect-ratio:3/4; object-fit:cover; background:#e9ecef; }
@@ -15,11 +14,6 @@
   .pub-text { white-space:normal; overflow-wrap:anywhere; }
 </style>
 <div class="mx-auto" style="max-width:1140px;">
-  <div class="pub-brand rounded p-3 mb-3">
-    <a href="{% url 'public_site:home' %}" class="text-decoration-none text-dark">
-      <div class="h5 fw-bold mb-0">Nhà xuất bản Kinh tế TP. Hồ Chí Minh</div>
-    </a>
-  </div>
   {% with current=request.resolver_match.url_name %}
   <nav class="pub-nav mb-4" aria-label="Menu trang công khai">
     <ul class="nav flex-wrap">

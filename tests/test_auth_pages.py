@@ -36,7 +36,7 @@ def test_signup_sends_vietnamese_confirmation_email(client, mailoutbox):
     assert r.status_code == 302
     assert len(mailoutbox) == 1
     msg = mailoutbox[0]
-    assert msg.subject.startswith("[NXB Kinh tế TP.HCM] Xác nhận email")
+    assert msg.subject.startswith("[Nhà xuất bản Kinh tế thành phố Hồ Chí Minh] Xác nhận email")
     assert "example.com" not in msg.body.replace("tacgia@example.com", "")
     html = client.get(r["Location"]).content.decode()
     assert "Vui lòng xác nhận email" in html

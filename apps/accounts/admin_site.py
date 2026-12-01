@@ -7,7 +7,7 @@ from apps.accounts.models import UserRole
 
 
 class PortalAdminSite(AdminSite):
-    site_header = _("Quản trị hệ thống — NXB Kinh tế TP.HCM")
+    site_header = _("Quản trị hệ thống — Nhà xuất bản Kinh tế thành phố Hồ Chí Minh")
     site_title = _("NXB UEH Admin")
     index_title = _("Bảng điều khiển quản trị kỹ thuật")
 

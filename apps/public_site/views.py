@@ -65,7 +65,7 @@ class HomeView(PublicPageMixin, TemplateView):
     template_name = "public_site/home.html"
     page_title = _("Trang chủ")
     meta_description = _(
-        "Nhà xuất bản Kinh tế TP. Hồ Chí Minh – trực thuộc Đại học Kinh tế TP. Hồ Chí Minh: "
+        "Nhà xuất bản Kinh tế thành phố Hồ Chí Minh – trực thuộc Đại học Kinh tế thành phố Hồ Chí Minh: "
         "giới thiệu và đăng ký xuất bản trực tuyến."
     )
 
@@ -82,7 +82,9 @@ class RegisterPublishView(PublicPageMixin, TemplateView):
 
     template_name = "public_site/register_publish.html"
     page_title = _("Đăng ký xuất bản")
-    meta_description = _("Đăng ký xuất bản trực tuyến tại Nhà xuất bản Kinh tế TP. Hồ Chí Minh.")
+    meta_description = _(
+        "Đăng ký xuất bản trực tuyến tại Nhà xuất bản Kinh tế thành phố Hồ Chí Minh."
+    )
 
     def get(self, request, *args, **kwargs):
         user = request.user
@@ -157,7 +159,7 @@ class NewsListView(PublicPageMixin, ListView):
     context_object_name = "posts"
     paginate_by = 10
     page_title = _("Tin tức")
-    meta_description = _("Tin tức và thông báo của Nhà xuất bản Kinh tế TP. Hồ Chí Minh.")
+    meta_description = _("Tin tức và thông báo của Nhà xuất bản Kinh tế thành phố Hồ Chí Minh.")
 
     def get_queryset(self):
         return published_news()
@@ -182,7 +184,7 @@ class BooksView(PublicPageMixin, ListView):
     context_object_name = "books"
     paginate_by = 12
     page_title = _("Sách mới")
-    meta_description = _("Sách mới của Nhà xuất bản Kinh tế TP. Hồ Chí Minh.")
+    meta_description = _("Sách mới của Nhà xuất bản Kinh tế thành phố Hồ Chí Minh.")
 
     def get_queryset(self):
         return published_books()
@@ -191,7 +193,7 @@ class BooksView(PublicPageMixin, ListView):
 class ContactView(PublicPageMixin, TemplateView):
     template_name = "public_site/contact.html"
     page_title = _("Liên hệ")
-    meta_description = _("Thông tin liên hệ Nhà xuất bản Kinh tế TP. Hồ Chí Minh.")
+    meta_description = _("Thông tin liên hệ Nhà xuất bản Kinh tế thành phố Hồ Chí Minh.")
 
 
 IMAGE_MODELS = {"tin-tuc": NewsPost, "sach-moi": FeaturedBook}

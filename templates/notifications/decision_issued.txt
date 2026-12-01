@@ -1,6 +1,6 @@
 {% autoescape off %}Kính gửi {{ recipient_name }},
 
-NXB Kinh tế TP.HCM đã ban hành quyết định xuất bản cho tác phẩm của Quý khách.
+Nhà xuất bản Kinh tế thành phố Hồ Chí Minh đã ban hành quyết định xuất bản cho tác phẩm của Quý khách.
 
 Tên sách: {{ title }}
 Mã hồ sơ: {{ display_code }}

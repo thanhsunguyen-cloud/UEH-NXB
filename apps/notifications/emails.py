@@ -22,7 +22,7 @@ from apps.notifications.conf import get_portal_base_url
 
 logger = logging.getLogger(__name__)
 
-SUBJECT_PREFIX = "[NXB Kinh tế TP.HCM]"
+SUBJECT_PREFIX = "[Nhà xuất bản Kinh tế thành phố Hồ Chí Minh]"
 AUDIENCE_CUSTOMER = "customer"
 AUDIENCE_EDITOR = "editor"
 MAX_ERROR_LENGTH = 200
