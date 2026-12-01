@@ -309,17 +309,17 @@ def send_representative_welcome(request, user, case) -> None:
     login_url = request.build_absolute_uri(reverse("accounts:login"))
     body = (
         f"Xin chào {user.full_name},\n\n"
-        "Nhà xuất bản Kinh tế TP. Hồ Chí Minh đã tiếp nhận và tạo hồ sơ xuất bản "
+        "Nhà xuất bản Kinh tế thành phố Hồ Chí Minh đã tiếp nhận và tạo hồ sơ xuất bản "
         f"“{case.title}” (mã {case.display_code}) trên Cổng thông tin xuất bản, "
         "với bạn là người đại diện.\n\n"
         "Để theo dõi tiến độ hồ sơ, bạn có thể:\n"
         f"- Đăng nhập bằng tài khoản Google của email này tại: {login_url}\n"
         f"- Hoặc đặt mật khẩu tại: {reset_url}\n\n"
-        "Trân trọng,\nNhà xuất bản Kinh tế TP. Hồ Chí Minh\nEmail: nxbkt@ueh.edu.vn\n"
+        "Trân trọng,\nNhà xuất bản Kinh tế thành phố Hồ Chí Minh\nEmail: nxbkt@ueh.edu.vn\n"
     )
     try:
         send_mail(
-            "[NXB Kinh tế TP.HCM] Hồ sơ xuất bản đã được tạo cho bạn",
+            "[Nhà xuất bản Kinh tế thành phố Hồ Chí Minh] Hồ sơ xuất bản đã được tạo cho bạn",
             body,
             None,
             [user.email],

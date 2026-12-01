@@ -6,6 +6,6 @@ Tên sách: {{ title }}
 Mã hồ sơ: {{ display_code }}
 Trạng thái hiện tại: {{ status_label }}
 
-Cảm ơn Quý khách đã hợp tác cùng NXB Kinh tế TP.HCM.
+Cảm ơn Quý khách đã hợp tác cùng Nhà xuất bản Kinh tế thành phố Hồ Chí Minh.
 Mở hồ sơ: {{ case_url }}
 {% include "notifications/_footer.txt" %}{% endautoescape %}

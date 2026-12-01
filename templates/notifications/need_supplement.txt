@@ -1,6 +1,6 @@
 {% autoescape off %}Kính gửi {{ recipient_name }},
 
-NXB Kinh tế TP.HCM đã xem hồ sơ và đề nghị Quý khách bổ sung thêm thông tin, tài liệu.{% if note %}
+Nhà xuất bản Kinh tế thành phố Hồ Chí Minh đã xem hồ sơ và đề nghị Quý khách bổ sung thêm thông tin, tài liệu.{% if note %}
 
 Nội dung yêu cầu bổ sung:
 {{ note }}{% endif %}

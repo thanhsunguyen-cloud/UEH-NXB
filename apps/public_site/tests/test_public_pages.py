@@ -31,7 +31,7 @@ def test_public_pages_ok_for_anonymous(client, url_name):
     html = response.content.decode()
     assert "<title>" in html
     assert '<meta name="description" content="' in html
-    assert "Nhà xuất bản Kinh tế TP. Hồ Chí Minh" in html
+    assert "Nhà xuất bản Kinh tế thành phố Hồ Chí Minh" in html
 
 
 def test_titles_and_descriptions_are_unique(client):

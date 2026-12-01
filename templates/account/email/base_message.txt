@@ -3,6 +3,6 @@
 {% block content %}{% endblock content %}
 
 Trân trọng,
-Nhà xuất bản Kinh tế TP. Hồ Chí Minh
+Nhà xuất bản Kinh tế thành phố Hồ Chí Minh
 Email: nxbkt@ueh.edu.vn
 {% endautoescape %}
