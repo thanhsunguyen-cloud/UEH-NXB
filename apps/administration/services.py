@@ -70,6 +70,7 @@ def create_staff_user(
     full_name: str,
     role: str,
     finance_access: str = FinanceAccess.NONE,
+    also_editor: bool = False,
     request=None,
 ) -> User:
     """Tạo tài khoản nhân sự (EDITOR/ADMIN). Không có mật khẩu: nhân sự đăng nhập bằng Google."""
@@ -78,8 +79,11 @@ def create_staff_user(
         raise ValidationError(_("Chỉ tạo được tài khoản Biên tập viên hoặc Quản trị viên."))
     if not is_staff_email(email):
         raise _staff_email_error()
-    if role != UserRole.EDITOR and finance_access != FinanceAccess.NONE:
-        raise ValidationError(_("Quyền tài chính chỉ áp dụng cho Biên tập viên."))
+    also_editor = bool(also_editor)
+    if also_editor and role != UserRole.ADMIN:
+        raise ValidationError(_("Chỉ Quản trị viên mới kiêm biên tập viên được."))
+    if not _works_as_editor(role, also_editor) and finance_access != FinanceAccess.NONE:
+        raise ValidationError(_("Quyền tài chính chỉ áp dụng cho người làm việc biên tập."))
     if User.objects.filter(email__iexact=email).exists():
         raise ValidationError(_("Email này đã có tài khoản."))
 
@@ -90,6 +94,7 @@ def create_staff_user(
             full_name=(full_name or "").strip(),
             role=role,
             finance_access=finance_access,
+            also_editor=also_editor,
         )
         log_event(
             actor=actor,
@@ -102,11 +107,16 @@ def create_staff_user(
     return user
 
 
+def _works_as_editor(role: str, also_editor: bool) -> bool:
+    return role == UserRole.EDITOR or (role == UserRole.ADMIN and also_editor)
+
+
 def _user_snapshot(user: User) -> dict:
     return {
         "email": user.email,
         "full_name": user.full_name,
         "role": user.role,
+        "also_editor": user.also_editor,
         "finance_access": user.finance_access,
         "is_active": user.is_active,
     }
@@ -119,6 +129,7 @@ def update_user(
     role: str,
     finance_access: str,
     is_active: bool,
+    also_editor: bool | None = None,
     request=None,
 ) -> list[str]:
     """Đổi vai trò, quyền tài chính, khóa/mở khóa. Trả về danh sách action đã ghi nhật ký.
@@ -130,12 +141,14 @@ def update_user(
         raise ValidationError(_("Vai trò không hợp lệ."))
     if finance_access not in FinanceAccess.values:
         raise ValidationError(_("Quyền tài chính không hợp lệ."))
-    if role != UserRole.EDITOR:
-        finance_access = FinanceAccess.NONE
-
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
         before = _user_snapshot(user)
+        if also_editor is None:
+            also_editor = user.also_editor
+        also_editor = bool(also_editor) and role == UserRole.ADMIN
+        if not _works_as_editor(role, also_editor):
+            finance_access = FinanceAccess.NONE
 
         if user.pk == actor.pk and (role != UserRole.ADMIN or not is_active):
             raise ValidationError(_("Bạn không thể tự hạ quyền hoặc tự khóa tài khoản của mình."))
@@ -167,6 +180,7 @@ def update_user(
         promoted_to_staff = user.role not in STAFF_ROLES and role in STAFF_ROLES
         user.role = role
         user.finance_access = finance_access
+        user.also_editor = also_editor
         user.is_active = is_active
         if promoted_to_staff:
             # Nhân sự chỉ đăng nhập bằng Google: bỏ mật khẩu cũ của tài khoản khách hàng.
@@ -177,6 +191,8 @@ def update_user(
         actions: list[str] = []
         if before["role"] != after["role"]:
             actions.append("user.role_change")
+        if before["also_editor"] != after["also_editor"]:
+            actions.append("user.also_editor_change")
         if before["finance_access"] != after["finance_access"]:
             actions.append("user.finance_access_change")
         if before["is_active"] != after["is_active"]:
@@ -184,6 +200,7 @@ def update_user(
 
         field_of = {
             "user.role_change": "role",
+            "user.also_editor_change": "also_editor",
             "user.finance_access_change": "finance_access",
             "user.lock": "is_active",
             "user.unlock": "is_active",

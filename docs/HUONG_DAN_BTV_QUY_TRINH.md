@@ -71,3 +71,14 @@ Dùng đúng mã `MAU_4` … `MAU_9` để Portal hiện đúng mẫu ở đúng
 
 Quản trị viên gán **Nhóm trong Mẫu 5** cho từng Thể loại/Lĩnh vực ở **Quản trị → Danh mục**
 (ví dụ Giáo trình → VIII; Kinh tế → III). Tác phẩm chưa có nhóm được xếp vào X. Loại khác.
+
+## Quản trị viên kiêm biên tập viên
+
+Một tài khoản Quản trị viên (ví dụ `nxbkt@ueh.edu.vn`) có thể làm thêm việc của Biên tập viên:
+
+1. Vào **Quản trị → Người dùng → Sửa** tài khoản đó.
+2. Đánh dấu **Kiêm biên tập viên**, chọn **Quyền tài chính** nếu cần, bấm **Lưu thay đổi**.
+3. Đăng xuất rồi đăng nhập lại: thanh menu có **Danh sách hồ sơ / Hồ sơ cần xử lý / + Tiếp nhận hồ sơ**
+   và mục **Quản trị** (Người dùng, Danh mục, Biểu mẫu, Nhật ký hệ thống).
+
+Bỏ đánh dấu thì tài khoản chỉ còn quyền quản trị như cũ. Mọi thay đổi đều được ghi vào Nhật ký hệ thống.

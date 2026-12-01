@@ -267,7 +267,7 @@ def test_create_staff_rejects_duplicate_and_finance_for_admin(admin_client):
         reverse("administration:user_create"),
         {"email": "qtv@ueh.edu.vn", "full_name": "B", "role": "ADMIN", "finance_access": "VIEW"},
     )
-    assert "Quyền tài chính chỉ áp dụng cho Biên tập viên." in resp.content.decode()
+    assert "Quyền tài chính chỉ áp dụng cho Biên tập viên" in resp.content.decode()
     assert not User.objects.filter(email="qtv@ueh.edu.vn").exists()
 
     resp = admin_client.post(

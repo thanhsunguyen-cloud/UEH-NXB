@@ -11,7 +11,7 @@
         <tr>
           <td>{{ u.full_name|default:"—" }}</td>
           <td class="text-break">{{ u.email }}</td>
-          <td>{{ u.get_role_display }}</td>
+          <td>{{ u.get_role_display }}{% if u.role == "ADMIN" and u.also_editor %} <span class="badge text-bg-info">kiêm BTV</span>{% endif %}</td>
           <td>{% if u.is_editor %}{{ u.get_finance_access_display }}{% else %}—{% endif %}</td>
           <td>
             {% if u.is_active %}<span class="badge text-bg-success">Hoạt động</span>

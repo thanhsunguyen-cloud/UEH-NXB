@@ -317,7 +317,7 @@ def change_case_owner(
     case: PublicationCase, new_owner, actor, note: str = "", request=None
 ) -> PublicationCase:
     """Đổi người đại diện (owner) của hồ sơ — chỉ EDITOR thực hiện, bắt buộc ghi chú và AuditEvent (mục 5.3)."""
-    if not actor or actor.role != UserRole.EDITOR:
+    if not actor or not actor.is_editor:
         raise WorkflowError(_("Chỉ biên tập viên mới được đổi người đại diện hồ sơ."))
     if not new_owner or new_owner.role != UserRole.CUSTOMER:
         raise WorkflowError(_("Người đại diện mới phải là tài khoản khách hàng (CUSTOMER)."))
@@ -355,7 +355,7 @@ def record_manuscript_review(
     request=None,
 ) -> ManuscriptReview:
     """Tạo bản ghi kết quả duyệt bản thảo (ManuscriptReview) với đầy đủ kiểm tra ràng buộc (mục 5.6)."""
-    if not confirmed_by or confirmed_by.role != UserRole.EDITOR:
+    if not confirmed_by or not confirmed_by.is_editor:
         raise WorkflowError("Chỉ biên tập viên mới được xác nhận kết quả duyệt bản thảo.")
     if manuscript.case_id != case.pk or manuscript.doc_type != DocumentType.MANUSCRIPT:
         raise ValidationError("Bản thảo được duyệt phải thuộc đúng hồ sơ và có loại MANUSCRIPT.")

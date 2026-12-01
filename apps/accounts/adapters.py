@@ -22,6 +22,8 @@ def get_home_url_for_user(user) -> str:
     """Trả về trang chủ tương ứng với vai trò người dùng (mục 10)."""
     if not user or not user.is_authenticated:
         return "/tai-khoan/dang-nhap/"
+    if user.role == UserRole.ADMIN and getattr(user, "also_editor", False):
+        return "/noi-bo/can-xu-ly/"
     if user.role == UserRole.ADMIN:
         return "/quan-tri/"
     if user.role == UserRole.EDITOR:
