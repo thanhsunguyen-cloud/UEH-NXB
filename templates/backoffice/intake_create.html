@@ -6,7 +6,8 @@
   <li class="breadcrumb-item active">Tiếp nhận trực tiếp</li></ol></nav>
 <h1 class="h4 mb-1">Tiếp nhận hồ sơ trực tiếp</h1>
 <p class="text-muted small">Dùng khi tác giả nộp hồ sơ giấy, qua email hoặc tại NXB. Biên tập viên nhập thông tin thay tác giả;
-  hệ thống tự tạo tài khoản cho người đại diện (nếu chưa có) và gửi email hướng dẫn theo dõi hồ sơ.</p>
+  hệ thống tự tạo tài khoản cho người đại diện (nếu chưa có) và gửi email hướng dẫn theo dõi hồ sơ.
+  Chưa có email thì để trống; bổ sung sau ở tab Tổng quan của hồ sơ.</p>
 <form method="post" class="bg-white border rounded p-3" novalidate>
   {% csrf_token %}
   {% include "backoffice/_form_errors.html" with form=form %}

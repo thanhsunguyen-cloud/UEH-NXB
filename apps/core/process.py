@@ -168,6 +168,15 @@ AUTHOR_REQUIRED_FIELDS: tuple[tuple[str, str], ...] = (
 )
 
 
+def author_required_fields() -> tuple[tuple[str, str], ...]:
+    """Thông tin bắt buộc của tác giả; email chỉ bắt buộc khi hết giai đoạn thử nghiệm."""
+    from django.conf import settings
+
+    if getattr(settings, "CUSTOMER_EMAIL_REQUIRED", False):
+        return AUTHOR_REQUIRED_FIELDS
+    return tuple(item for item in AUTHOR_REQUIRED_FIELDS if item[0] != "email")
+
+
 def contributors_missing(case: PublicationCase) -> list[str]:
     """Mỗi tác giả còn thiếu thông tin nào; rỗng nếu đầy đủ (và có ít nhất 1 tác giả)."""
     people = list(case.contributors.all().order_by("order", "id"))
@@ -175,7 +184,7 @@ def contributors_missing(case: PublicationCase) -> list[str]:
         return ["Chưa có tác giả nào"]
     result = []
     for person in people:
-        lacking = [label for name, label in AUTHOR_REQUIRED_FIELDS if not getattr(person, name)]
+        lacking = [label for name, label in author_required_fields() if not getattr(person, name)]
         if lacking:
             result.append(f"{person.full_name or 'Tác giả'}: thiếu {', '.join(lacking)}")
     return result

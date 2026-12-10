@@ -82,7 +82,7 @@ def friendly_status_label(status: str) -> str:
 
 
 def _can_receive(user, actor) -> bool:
-    if user is None or not user.is_active or not (user.email or "").strip():
+    if user is None or not user.is_active or not user.has_real_email:
         return False
     return not (actor is not None and getattr(actor, "pk", None) == user.pk)
 

@@ -61,6 +61,7 @@ from .forms import (
     IntakeChecklistForm,
     ManuscriptReviewForm,
     RegisterBatchForm,
+    RepresentativeEmailForm,
     TransitionForm,
 )
 
@@ -190,6 +191,7 @@ class CaseViewBase(EditorRequiredMixin, CaseAccessMixin, View):
             "assign_form": forms.get("assign_form")
             or AssignEditorForm(initial={"primary_editor": case.primary_editor_id}),
             "owner_form": forms.get("owner_form") or ChangeOwnerForm(),
+            "rep_email_form": forms.get("rep_email_form") or RepresentativeEmailForm(),
             "contributor_form": forms.get("contributor_form")
             or ContributorForm(initial={"order": len(contributors) + 1}, prefix="new"),
             "review_form": forms.get("review_form") or ManuscriptReviewForm(case=case),
@@ -292,6 +294,40 @@ class CaseAssignEditorView(CaseViewBase):
                     request=request,
                 )
         messages.success(request, _("Đã cập nhật BTV phụ trách."))
+        return self.redirect_tab("overview")
+
+
+class RepresentativeEmailView(CaseViewBase):
+    """Bổ sung email cho người đại diện chưa có email (tạo khi tiếp nhận trực tiếp)."""
+
+    def post(self, request, case_id):
+        case = self.case
+        if not can_edit_case_info(request.user, case):
+            return self.deny_readonly("overview")
+        owner = case.owner
+        if owner.has_real_email:
+            messages.info(request, _("Người đại diện đã có email."))
+            return self.redirect_tab("overview")
+        form = RepresentativeEmailForm(request.POST)
+        if not form.is_valid():
+            return self.render_detail("overview", rep_email_form=form)
+        with transaction.atomic():
+            owner.email = form.cleaned_data["email"]
+            owner.save(update_fields=["email"])
+            log_event(
+                actor=request.user,
+                action="case.owner_email_add",
+                object_type="PublicationCase",
+                object_id=str(case.pk),
+                case=case,
+                data={"owner_id": owner.pk, "email": owner.email},
+                request=request,
+            )
+        services.send_representative_welcome(request, owner, case)
+        messages.success(
+            request,
+            _("Đã bổ sung email người đại diện và gửi thư hướng dẫn theo dõi hồ sơ."),
+        )
         return self.redirect_tab("overview")
 
 
@@ -594,7 +630,11 @@ class DirectIntakeCreateView(EditorRequiredMixin, View):
                 object_type="PublicationCase",
                 object_id=str(case.pk),
                 case=case,
-                data={"owner": owner.email, "owner_created": created},
+                data={
+                    "owner": owner.email if owner.has_real_email else "",
+                    "owner_created": created,
+                    "owner_without_email": not owner.has_real_email,
+                },
                 request=request,
             )
         if created:
@@ -607,6 +647,14 @@ class DirectIntakeCreateView(EditorRequiredMixin, View):
             )
             % {"code": case.display_code},
         )
+        if not owner.has_real_email:
+            messages.info(
+                request,
+                _(
+                    "Hồ sơ chưa có email người đại diện nên Portal không gửi thư cho khách. "
+                    "Khi có email, bổ sung ở tab Tổng quan."
+                ),
+            )
         return redirect(reverse("backoffice:case_detail", args=[case.pk]))
 
 

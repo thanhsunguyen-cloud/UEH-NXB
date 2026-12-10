@@ -14,7 +14,7 @@
   <div class="card mb-3"><div class="card-header fw-semibold">Kết quả tìm “{{ term }}”</div>
     <ul class="list-group list-group-flush" id="search-results">
       {% for case in results %}
-        <li class="list-group-item"><a href="{% url 'finance:case' case.pk %}">{{ case.display_code }}</a> — {{ case.title }} <span class="small text-muted">({{ case.owner.full_name|default:case.owner.email }})</span></li>
+        <li class="list-group-item"><a href="{% url 'finance:case' case.pk %}">{{ case.display_code }}</a> — {{ case.title }} <span class="small text-muted">({{ case.owner.full_name|default:case.owner.display_email }})</span></li>
       {% endfor %}
     </ul>
   </div>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
@@ -180,6 +181,23 @@ class AssignEditorForm(BootstrapMixin, forms.Form):
         self.fields["primary_editor"].queryset = active_editors()
 
 
+class RepresentativeEmailForm(BootstrapMixin, forms.Form):
+    """Bổ sung email cho người đại diện được tạo khi chưa có email."""
+
+    email = forms.EmailField(label=_("Email người đại diện"))
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError(
+                _(
+                    "Email này đã có tài khoản. Dùng mục “Đổi người đại diện” để chuyển hồ sơ "
+                    "sang tài khoản đó."
+                )
+            )
+        return email
+
+
 class ChangeOwnerForm(BootstrapMixin, forms.Form):
     email = forms.EmailField(label=_("Email tài khoản khách hàng mới"))
     reason = forms.CharField(
@@ -320,9 +338,12 @@ class CaseNoteForm(BootstrapMixin, forms.ModelForm):
 
 
 class DirectIntakeForm(BootstrapMixin, forms.ModelForm):
-    """BTV tạo hồ sơ thay tác giả (nộp giấy, email…). Bắt buộc email người đại diện."""
+    """BTV tạo hồ sơ thay tác giả (nộp giấy, email…).
 
-    rep_email = forms.EmailField(label=_("Email người đại diện"))
+    Email người đại diện chỉ bắt buộc khi ``settings.CUSTOMER_EMAIL_REQUIRED`` bật (hết thử nghiệm).
+    """
+
+    rep_email = forms.EmailField(label=_("Email người đại diện"), required=False)
     rep_full_name = forms.CharField(label=_("Họ tên người đại diện"), max_length=200)
     rep_phone = forms.CharField(label=_("Điện thoại"), max_length=20, required=False)
     rep_organization = forms.CharField(label=_("Đơn vị công tác"), max_length=255, required=False)
@@ -351,9 +372,18 @@ class DirectIntakeForm(BootstrapMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         self.fields["field"].queryset = Field.objects.filter(is_active=True)
+        if settings.CUSTOMER_EMAIL_REQUIRED:
+            self.fields["rep_email"].required = True
+        else:
+            self.fields["rep_email"].help_text = _(
+                "Không bắt buộc trong giai đoạn thử nghiệm. Để trống thì Portal không gửi thư; "
+                "khi có email, bổ sung ở hồ sơ (tab Tổng quan)."
+            )
 
     def clean_rep_email(self):
-        email = self.cleaned_data["rep_email"].strip().lower()
+        email = (self.cleaned_data.get("rep_email") or "").strip().lower()
+        if not email:
+            return ""
         existing = User.objects.filter(email__iexact=email).first()
         if existing and existing.role != UserRole.CUSTOMER:
             raise ValidationError(

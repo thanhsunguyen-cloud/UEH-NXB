@@ -39,6 +39,11 @@ urlpatterns = [
         name="case_change_owner",
     ),
     path(
+        "ho-so/<uuid:case_id>/email-dai-dien/",
+        views.RepresentativeEmailView.as_view(),
+        name="case_rep_email",
+    ),
+    path(
         "ho-so/<uuid:case_id>/tac-gia/them/",
         views.ContributorCreateView.as_view(),
         name="contributor_create",

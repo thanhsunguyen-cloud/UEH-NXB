@@ -32,7 +32,7 @@
                 <a href="{% url 'backoffice:case_detail' case.pk %}" class="fw-semibold text-decoration-none">{{ case.display_code }}</a>
                 — {{ case.title }}
                 <div class="small text-muted">
-                  {{ case.owner.full_name|default:case.owner.email }} ·
+                  {{ case.owner.full_name|default:case.owner.display_email }} ·
                   {% if case.primary_editor %}BTV: {{ case.primary_editor.full_name|default:case.primary_editor.email }}{% else %}Chưa giao BTV{% endif %}
                 </div>
               </div>

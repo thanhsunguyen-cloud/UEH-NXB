@@ -67,6 +67,10 @@ class PortalAccountAdapter(DefaultAccountAdapter):
 
     def send_mail(self, template_prefix, email, context):
         """Lỗi máy chủ email không được làm hỏng thao tác đăng ký/đăng nhập (lỗi 500)."""
+        from apps.accounts.models import is_placeholder_email
+
+        if is_placeholder_email(email):  # tài khoản chưa có email thật: không gửi
+            return None
         try:
             return super().send_mail(template_prefix, email, context)
         except Exception:  # noqa: BLE001 - mọi lỗi SMTP
