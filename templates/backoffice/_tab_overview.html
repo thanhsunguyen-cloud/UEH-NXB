@@ -19,13 +19,22 @@
     <h2 class="h6 fw-bold">Người đại diện</h2>
     <dl class="row small mb-3">
       <dt class="col-5">Họ tên</dt><dd class="col-7">{{ case.owner.full_name|default:"—" }}</dd>
-      <dt class="col-5">Email</dt><dd class="col-7 text-break">{{ case.owner.email }}</dd>
+      <dt class="col-5">Email</dt><dd class="col-7 text-break">{% if case.owner.has_real_email %}{{ case.owner.email }}{% else %}<span class="text-warning-emphasis">Chưa có email</span>{% endif %}</dd>
       <dt class="col-5">Điện thoại</dt><dd class="col-7">{{ case.owner.phone|default:"—" }}</dd>
       <dt class="col-5">Đơn vị</dt><dd class="col-7">{{ case.owner.organization|default:"—" }}</dd>
     </dl>
 
     <h2 class="h6 fw-bold">BTV phụ trách chính</h2>
     <p class="small">{% if case.primary_editor %}{{ case.primary_editor.full_name|default:case.primary_editor.email }}{% else %}<span class="text-muted">Chưa giao</span>{% endif %}</p>
+
+    {% if can_edit and not case.owner.has_real_email %}
+      <form method="post" action="{% url 'backoffice:case_rep_email' case.pk %}" class="row g-2 mb-4" id="rep-email-form">
+        {% csrf_token %}
+        {% include "backoffice/_form_errors.html" with form=rep_email_form %}
+        {% include "backoffice/_field.html" with field=rep_email_form.email col="col-12 col-sm-8" %}
+        <div class="col-12 col-sm-4 d-grid align-self-end"><button class="btn btn-outline-primary btn-sm" type="submit">Bổ sung email</button></div>
+      </form>
+    {% endif %}
 
     {% if can_edit %}
       <form method="post" action="{% url 'backoffice:case_assign_editor' case.pk %}" class="row g-2 mb-4" id="assign-editor-form">

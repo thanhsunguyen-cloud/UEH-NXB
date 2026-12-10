@@ -153,6 +153,10 @@ ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Nhà xuất bản Kinh tế thành phố Hồ Chí Minh] "
+
+# Giai đoạn thử nghiệm: email khách hàng / tác giả không bắt buộc. Hết thử nghiệm đặt biến môi trường
+# CUSTOMER_EMAIL_REQUIRED=True để bắt buộc trở lại (tiếp nhận trực tiếp và kiểm tra đủ hồ sơ).
+CUSTOMER_EMAIL_REQUIRED = env.bool("CUSTOMER_EMAIL_REQUIRED", default=False)
 ACCOUNT_ADAPTER = "apps.accounts.adapters.PortalAccountAdapter"
 SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.PortalSocialAccountAdapter"
 SOCIALACCOUNT_LOGIN_ON_GET = False

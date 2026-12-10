@@ -55,6 +55,21 @@ class UserManager(BaseUserManager):
         return self.create_user(email=email, password=None, **extra_fields)
 
 
+# Tài khoản người đại diện tạo khi BTV tiếp nhận hồ sơ mà chưa có email (giai đoạn thử nghiệm).
+# Tên miền .invalid không bao giờ nhận thư (RFC 2606); Portal không gửi email tới các địa chỉ này.
+PLACEHOLDER_EMAIL_DOMAIN = "chua-co-email.invalid"
+
+
+def make_placeholder_email() -> str:
+    import secrets
+
+    return f"khach-{secrets.token_hex(5)}@{PLACEHOLDER_EMAIL_DOMAIN}"
+
+
+def is_placeholder_email(email: str | None) -> bool:
+    return (email or "").strip().lower().endswith("@" + PLACEHOLDER_EMAIL_DOMAIN)
+
+
 class User(AbstractBaseUser, PermissionsMixin):
     """Tài khoản người dùng Portal (đăng nhập bằng email, không dùng username)."""
 
@@ -101,6 +116,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_customer(self) -> bool:
         return self.role == UserRole.CUSTOMER
+
+    @property
+    def has_real_email(self) -> bool:
+        return bool((self.email or "").strip()) and not is_placeholder_email(self.email)
+
+    @property
+    def display_email(self) -> str:
+        return self.email if self.has_real_email else "(chưa có email)"
 
     @property
     def is_editor(self) -> bool:

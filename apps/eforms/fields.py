@@ -51,7 +51,9 @@ def _main(case):
 
 
 def _representative(case):
-    owner_email = (case.owner.email or "").lower() if case.owner_id else ""
+    owner_email = (
+        (case.owner.email or "").lower() if case.owner_id and case.owner.has_real_email else ""
+    )
     for c in case.contributors.all():
         if owner_email and (c.email or "").lower() == owner_email:
             return c
@@ -107,7 +109,7 @@ AUTO_FIELDS: dict[str, tuple[str, Getter]] = {
     ),
     "nguoi_dai_dien_email": (
         "Email người đại diện",
-        lambda c: c.owner.email if c.owner_id else "",
+        lambda c: c.owner.email if c.owner_id and c.owner.has_real_email else "",
     ),
     "nguoi_dai_dien_dia_chi": (
         "Địa chỉ người đại diện",

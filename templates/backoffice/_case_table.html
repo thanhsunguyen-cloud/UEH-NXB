@@ -14,7 +14,7 @@
           <td class="text-nowrap">{{ case.nxb_code|default:"—" }}</td>
           <td class="text-nowrap">{{ case.isbn|default:"—" }}</td>
           <td><a href="{% url 'backoffice:case_detail' case.pk %}" class="text-decoration-none">{{ case.title }}</a></td>
-          <td class="small">{{ case.owner.full_name|default:case.owner.email }}<br><span class="text-muted">{{ case.owner.email }}</span></td>
+          <td class="small">{{ case.owner.full_name|default:case.owner.email }}<br><span class="text-muted">{{ case.owner.display_email }}</span></td>
           <td>{{ case.get_publication_mode_display }}</td>
           <td>{% include "backoffice/_status_badge.html" %}</td>
           <td class="small">{% if case.primary_editor %}{{ case.primary_editor.full_name|default:case.primary_editor.email }}{% else %}<span class="text-muted">Chưa giao</span>{% endif %}</td>

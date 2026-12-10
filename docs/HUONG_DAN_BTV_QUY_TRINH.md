@@ -103,3 +103,12 @@ Số CCCD/CMND không nhập trên Portal; người ký ghi tay trên bản in.
 
 Phiên bản cũ vẫn được giữ. Hồ sơ đã điền giữ phiên bản cũ và hiện nút **Dùng phiên bản mới**; hồ sơ điền mới
 dùng phiên bản đang áp dụng. Cách viết ô điền và định dạng có hướng dẫn ngay trên trang sửa.
+
+## Hồ sơ chưa có email khách hàng (giai đoạn thử nghiệm)
+
+- Khi **Tiếp nhận hồ sơ trực tiếp**, ô **Email người đại diện** được để trống. Portal vẫn tạo hồ sơ nhưng
+  **không gửi thư** cho khách.
+- Email tác giả không còn là điều kiện "đủ hồ sơ" (vẫn cần họ tên, đơn vị, điện thoại, địa chỉ).
+- Khi có email: mở hồ sơ → tab **Tổng quan** → mục **Người đại diện** → nhập email → **Bổ sung email**.
+  Portal gửi thư hướng dẫn theo dõi hồ sơ cho khách. Nếu email đó đã có tài khoản, dùng **Đổi người đại diện**.
+- Hết thử nghiệm: đặt biến môi trường `CUSTOMER_EMAIL_REQUIRED=True` để bắt buộc email trở lại.

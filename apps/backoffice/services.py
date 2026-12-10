@@ -281,14 +281,18 @@ def snapshot(instance, fields) -> dict:
 
 
 def get_or_create_representative(*, email: str, full_name: str, phone: str, organization: str):
-    """Tìm tài khoản khách theo email; chưa có thì tạo (không mật khẩu – tự đặt sau)."""
-    from apps.accounts.models import User, UserRole
+    """Tìm tài khoản khách theo email; chưa có thì tạo (không mật khẩu – tự đặt sau).
 
-    user = User.objects.filter(email__iexact=email).first()
-    if user:
-        return user, False
+    Không có email (giai đoạn thử nghiệm): tạo tài khoản tạm với địa chỉ không nhận thư.
+    """
+    from apps.accounts.models import User, UserRole, make_placeholder_email
+
+    if email:
+        user = User.objects.filter(email__iexact=email).first()
+        if user:
+            return user, False
     user = User(
-        email=email,
+        email=email or make_placeholder_email(),
         full_name=full_name,
         phone=phone or "",
         organization=organization or "",
@@ -302,6 +306,9 @@ def get_or_create_representative(*, email: str, full_name: str, phone: str, orga
 def send_representative_welcome(request, user, case) -> None:
     """Báo người đại diện: NXB đã tạo hồ sơ thay; cách đăng nhập để theo dõi."""
     import logging
+
+    if not user.has_real_email:
+        return
 
     from django.core.mail import send_mail
 
